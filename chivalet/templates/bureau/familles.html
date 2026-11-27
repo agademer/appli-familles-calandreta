@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titre %}Familles{% endblock %}
+{% block contenu %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="flex-grow-1 mb-0">Familhas <span class="doux fs-6">({{ familles|length }})</span></h1>
+  <a class="btn btn-outline-primary btn-sm" href="/bureau/familles/nouvelle"><i class="bi bi-plus-lg"></i> Créer une famille sans compte</a>
+  <a class="btn btn-primary btn-sm" href="/bureau/invitations"><i class="bi bi-envelope"></i> Inviter des familles</a>
+</div>
+<form class="row g-2 mb-3" method="get" action="/bureau/familles" role="search">
+  <div class="col-sm-7"><label class="visually-hidden" for="q">Rechercher</label>
+    <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Nom de famille, prénom d'un enfant, nom ou mail d'un parent"></div>
+  <div class="col-8 col-sm-3"><label class="visually-hidden" for="classe">Classe</label>
+    <select class="form-select" id="classe" name="classe" data-envoi-auto>
+      <option value="">Toutes les classes</option>
+      {% for c in classes %}<option value="{{ c.id }}" {% if classe_id == c.id|string %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+      <option value="aucune" {% if classe_id == "aucune" %}selected{% endif %}>Sans classe</option>
+    </select></div>
+  <div class="col-4 col-sm-2"><button class="btn btn-outline-secondary w-100" type="submit">Chercher</button></div>
+</form>
+<div class="card"><div class="table-responsive">
+<table class="table align-middle mb-0">
+  <thead><tr><th>Famille</th><th>Enfants</th><th class="d-none d-md-table-cell">Parents</th></tr></thead>
+  <tbody>
+  {% for f in familles %}
+  <tr>
+    <td><a href="/bureau/familles/{{ f.id }}"><strong>{{ f.nom }}</strong></a></td>
+    <td>{% for e in f.enfants if not e.ancien_eleve %}<div>{{ e.prenom }} <span class="doux petit">{{ e.niveau }}</span>
+        {% if e.classe %}<span class="pastille p-classe">{{ e.classe.nom }}</span>{% else %}<span class="pastille p-recu">sans classe</span>{% endif %}</div>{% else %}<span class="doux">—</span>{% endfor %}</td>
+    <td class="d-none d-md-table-cell petit">{% for p in f.parents %}<div>{{ p.nom }}{% if not p.actif %} <span class="pastille p-refaire">désactivé</span>{% endif %}</div>{% else %}<span class="pastille p-attente">aucun compte</span>{% endfor %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="3" class="doux">Aucune famille{% if q %} pour « {{ q }} »{% endif %}.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+{% endblock %}

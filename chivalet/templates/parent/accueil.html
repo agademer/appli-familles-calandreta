@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titre %}Accueil{% endblock %}
+{% block contenu %}
+<div class="bonjour">
+  <h1>Bonjorn {{ moi.prenom }}</h1>
+  <p>{% for e in famille.enfants if not e.ancien_eleve %}{{ e.prenom }}{% if e.classe %} en {{ e.classe.nom }}{% else %} ({{ e.niveau }}, classe en cours de choix){% endif %}{% if not loop.last %} · {% endif %}{% else %}Famille {{ famille.nom }}{% endfor %}</p>
+</div>
+{% if demandes %}
+<div class="alert alert-warning alerte-perso">
+  <strong>{{ demandes|length }} demande{{ 's' if demandes|length > 1 }} pour rejoindre votre famille.</strong>
+  <a href="/parent/famille#demandes">Répondre</a>
+</div>
+{% endif %}
+<section class="mb-4">
+  <h2>À faire</h2>
+  <div class="card"><div class="card-body"><strong>Tout est à jour. Mercé !</strong>
+    <div class="petit doux">Les documents à déposer et les paiements apparaîtront ici.</div></div></div>
+</section>
+<section>
+  <h2>Las novèlas</h2>
+  <div class="card"><div class="card-body doux">Les annonces de l'école et des classes arrivent avec la prochaine version de l'appli.</div></div>
+</section>
+{% endblock %}

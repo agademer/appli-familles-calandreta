@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titre %}Mails envoyés{% endblock %}
+{% block contenu %}
+<h1 class="mb-1">Mails envoyés</h1>
+<p class="doux petit">Les 200 derniers. Les liens personnels (invitations, mots de passe) sont masqués une fois le mail parti. Gardés un an.</p>
+<form class="d-flex gap-2 mb-3" method="get" action="/bureau/mails" role="search">
+  <label class="visually-hidden" for="q">Destinataire</label>
+  <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Chercher un destinataire">
+  <button class="btn btn-outline-secondary" type="submit">Chercher</button>
+</form>
+<div class="card"><div class="list-group list-group-flush">
+{% for m in mails %}
+  <details class="list-group-item">
+    <summary class="d-flex flex-wrap gap-2 align-items-center">
+      <span class="pastille {{ {'envoye': 'p-valide', 'echec': 'p-refaire', 'non_configure': 'p-attente'}.get(m.statut, 'p-recu') }}">{{ {'envoye': 'envoyé', 'echec': 'échec', 'non_configure': 'non envoyé (mail non réglé)', 'a_envoyer': 'en cours', 'a_reessayer': 'nouvel essai bientôt'}.get(m.statut, m.statut) }}</span>
+      <span class="flex-grow-1">{{ m.sujet }}</span><span class="petit doux">{{ m.destinataire }} · {{ m.le|date_heure_fr }}</span>
+    </summary>
+    <pre class="petit mt-2 mb-0 text-wrap">{{ m.corps }}</pre>
+    {% if m.erreur %}<div class="petit text-danger">{{ m.erreur }}</div>{% endif %}
+  </details>
+{% else %}<div class="list-group-item doux">Aucun mail.</div>{% endfor %}
+</div></div>
+{% endblock %}

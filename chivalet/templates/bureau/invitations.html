@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titre %}Invitations{% endblock %}
+{% block contenu %}
+<h1 class="mb-3">Invitations</h1>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h2>Inviter des familles</h2>
+      <p class="petit doux">Une ligne par famille : le mail d'un parent, puis éventuellement « ; » et son nom. Chacun reçoit un lien
+        personnel (valable 30 jours) pour créer le compte de sa famille et déclarer ses enfants. Pour inviter l'autre parent d'une famille
+        déjà inscrite, passez par sa fiche (ou laissez le premier parent l'inviter).</p>
+      <form method="post" action="/bureau/invitations">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="visually-hidden" for="liste">Adresses</label>
+        <textarea class="form-control mb-3" id="liste" name="liste" rows="6" required placeholder="claire.martin@exemple.fr ; Claire Martin&#10;julien.dupuy@exemple.fr"></textarea>
+        <button class="btn btn-primary" type="submit">Envoyer les invitations</button>
+      </form>
+      <p class="petit doux mt-3 mb-0">Pour un enseignant : onglet <a href="/equipe">Équipe</a>.</p>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h2>Pas encore utilisées <span class="doux fs-6">({{ invitations|length }})</span></h2>
+      {% for i in invitations %}
+      <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+        <div class="flex-grow-1 petit">
+          <strong>{{ i.email }}</strong>{% if i.nom %} · {{ i.nom }}{% endif %}
+          <div class="doux">{{ {"famille": "nouvelle famille", "parent": "parent", "enseignant": "enseignant"}[i.type] }}{% if i.famille %} · famille {{ i.famille.nom }}{% endif %}{% if i.classe %} · {{ i.classe.nom }}{% endif %}
+            · par {{ i.cree_par.nom if i.cree_par else "?" }} le {{ i.cree_le|date_fr }}
+            {% if i.expire_le < maintenant %}<span class="pastille p-refaire">expirée</span>{% else %}· jusqu'au {{ i.expire_le|date_fr }}{% endif %}</div>
+        </div>
+        <form method="post" action="/bureau/invitations/{{ i.id }}" class="d-flex gap-1">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-sm btn-outline-primary" name="action" value="renvoyer" type="submit">Renvoyer</button>
+          <button class="btn btn-sm btn-link text-danger" name="action" value="annuler" type="submit" data-confirmer="Annuler l'invitation de {{ i.email }} ?">Annuler</button>
+        </form>
+      </div>
+      {% else %}<p class="doux">Aucune.</p>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

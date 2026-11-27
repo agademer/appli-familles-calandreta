@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "appli-chivalet"
+version = "1.0.1"
+description = "L'appli des familles de la Calandreta Dau Chivalet"
+readme = "LISEZ-MOI.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+    "jinja2>=3.1,<4",
+    "sqlalchemy>=2.0.30,<2.2",
+    "alembic>=1.13,<2",
+    "python-multipart>=0.0.9",
+    "tzdata>=2024.1",
+]
+
+[project.optional-dependencies]
+tests = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+chivalet = "chivalet.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["chivalet*"]
+
+[tool.setuptools.package-data]
+chivalet = [
+    "templates/**/*.html",
+    "static/**/*",
+    "migrations/script.py.mako",
+    "migrations/*.py",
+    "migrations/versions/*.py",
+]

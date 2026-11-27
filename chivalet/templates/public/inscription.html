@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titre %}Créer mon compte{% endblock %}
+{% macro val(cle) %}{% set v = valeurs.get(cle, '') %}{{ v if v is string else '' }}{% endmacro %}
+{% block contenu %}
+<div class="page-connexion">
+  <div class="text-center mb-3">
+    <img class="logo mb-2" src="/static/icones/icone-192.png" alt="">
+    <h1>Benvenguda !</h1>
+    <p class="doux">
+      {% if inv.type == "famille" %}Créez le compte de votre famille.
+      {% elif inv.type == "parent" %}Créez votre compte parent (famille {{ inv.famille.nom }}).
+      {% else %}Créez votre compte enseignant.{% endif %}
+    </p>
+  </div>
+  <div class="card"><div class="card-body p-4">
+    <form method="post" action="/invitation/{{ code }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="mb-3">
+        <label class="form-label" for="email">Mail</label>
+        <input class="form-control" id="email" type="email" value="{{ inv.email }}" disabled autocomplete="username">
+        <div class="form-text">C'est l'adresse qui a reçu l'invitation : elle vous servira à vous connecter.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="nom">Votre prénom et nom</label>
+        <input class="form-control" id="nom" name="nom" required maxlength="120" autocomplete="name" value="{{ val('nom') or inv.nom }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="tel">Téléphone <span class="doux">(facultatif)</span></label>
+        <input class="form-control" id="tel" name="telephone" type="tel" maxlength="30" autocomplete="tel" value="{{ val('telephone') }}">
+      </div>
+      {% if inv.type == "famille" %}
+      <div class="mb-3">
+        <label class="form-label" for="nom_famille">Nom de la famille</label>
+        <input class="form-control" id="nom_famille" name="nom_famille" required maxlength="120" value="{{ val('nom_famille') }}">
+        <div class="form-text">Tel qu'il apparaîtra pour l'école, par exemple « Martin » ou « Martin-Roux ».</div>
+      </div>
+      {% endif %}
+      {% if declarer %}
+      <fieldset class="mb-3">
+        <legend class="h3">Vos enfants à l'école</legend>
+        <div id="enfants">
+          {% for e in enfants_saisis or [None] %}{% include "partials/ligne_enfant.html" %}{% endfor %}
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-ajouter="modele-enfant" data-dans="enfants"><i class="bi bi-plus-lg"></i> Ajouter un enfant</button>
+        <div class="form-text">Le bureau choisira ensuite la classe de chaque enfant.</div>
+        <template id="modele-enfant">{% with e = None %}{% include "partials/ligne_enfant.html" %}{% endwith %}</template>
+      </fieldset>
+      {% endif %}
+      <div class="mb-3">
+        <label class="form-label" for="mdp">Mot de passe</label>
+        <input class="form-control" id="mdp" name="mot_de_passe" type="password" minlength="10" required autocomplete="new-password">
+        <div class="form-text">10 caractères au moins. Une petite phrase est facile à retenir et sûre.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="mdp2">Mot de passe, encore une fois</label>
+        <input class="form-control" id="mdp2" name="mot_de_passe2" type="password" minlength="10" required autocomplete="new-password">
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="rgpd" name="rgpd" value="1" required>
+        <label class="form-check-label petit" for="rgpd">J'ai lu <a href="/confidentialite" target="_blank" rel="noopener">l'information sur l'utilisation de mes données</a>.</label>
+      </div>
+      <button class="btn btn-primary w-100" type="submit">Créer mon compte</button>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

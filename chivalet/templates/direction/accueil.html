@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titre %}Direction{% endblock %}
+{% block contenu %}
+<h1 class="mb-3">Direction</h1>
+<div class="card mb-3" id="validations"><div class="card-body">
+  <h2>Accès enseignants à valider</h2>
+  <p class="petit doux">Un compte enseignant voit les élèves de ses classes (et plus tard leurs fiches de santé) : rien n'est ouvert sans votre accord.</p>
+  {% for u, nouveau, classes, par in demandes %}
+  <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+    <div class="flex-grow-1"><a href="/equipe/comptes/{{ u.id }}"><strong>{{ u.nom }}</strong></a> <span class="doux petit">{{ u.email }}</span>
+      <div class="petit">{% if nouveau %}Rôle enseignant{% else %}Classe(s) en plus{% endif %}{% if classes %} : {{ classes }}{% endif %} · demandé par {{ par or "?" }}</div></div>
+    {% if u.id != moi.id %}
+    <form method="post" action="/direction/validations/{{ u.id }}" class="d-flex gap-2">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">Valider</button>
+      <button class="btn btn-sm btn-outline-secondary" name="reponse" value="non" type="submit" data-confirmer="Refuser l'accès enseignant de {{ u.nom }} ?">Refuser</button>
+    </form>
+    {% else %}<span class="petit doux">Une autre personne de la direction doit valider.</span>{% endif %}
+  </div>
+  {% else %}<p class="mb-0"><strong>Rien à valider.</strong></p>{% endfor %}
+</div></div>
+<div class="card"><div class="card-body">
+  <h2>Classes</h2>
+  {% for c in classes %}<div class="py-1">{{ c.nom }} <span class="doux petit">· {{ effectifs.get(c.id, 0) }} élève(s)</span></div>{% else %}<p class="doux mb-0">Le bureau n'a pas encore créé les classes.</p>{% endfor %}
+  {% if effectifs.get(None) %}<p class="petit doux mt-2 mb-0">{{ effectifs.get(None) }} enfant(s) attendent que le bureau choisisse leur classe.</p>{% endif %}
+</div></div>
+{% endblock %}

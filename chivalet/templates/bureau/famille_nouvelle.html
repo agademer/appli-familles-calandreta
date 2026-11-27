@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titre %}Nouvelle famille{% endblock %}
+{% block contenu %}
+<h1 class="mb-3">Créer une famille sans compte</h1>
+<div class="card"><div class="card-body">
+  <p class="doux">D'habitude, c'est la famille qui crée son compte avec une invitation. Créez-la vous-même seulement pour préparer la rentrée
+  (enfants déjà connus) : invitez ensuite ses parents depuis sa fiche ; le premier parent inscrit entre directement.</p>
+  <form method="post" action="/bureau/familles/nouvelle">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="mb-3"><label class="form-label" for="nom">Nom de la famille</label><input class="form-control" id="nom" name="nom" required maxlength="120"></div>
+    <button class="btn btn-primary" type="submit">Créer</button>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titre %}Tableau de bord{% endblock %}
+{% block contenu %}
+<h1 class="mb-3">Bureau</h1>
+<div class="row g-3 mb-4">
+  {% macro tuile(url, nombre, texte, alerte=False) %}
+  <div class="col-6 col-md-4"><a class="tuile" href="{{ url }}"><div class="card"><div class="card-body">
+    <div class="chiffre {% if alerte and nombre %}text-danger{% endif %}">{{ nombre }}</div><div class="doux petit">{{ texte }}</div>
+  </div></div></a></div>
+  {% endmacro %}
+  {{ tuile("/bureau/familles", chiffres.familles, "familles") }}
+  {{ tuile("/bureau/familles", chiffres.enfants, "élèves") }}
+  {{ tuile("/bureau/inscriptions", chiffres.a_placer, "enfants à placer dans une classe", True) }}
+  {{ tuile("/bureau/invitations", chiffres.invitations, "invitations pas encore utilisées") }}
+  {{ tuile("/equipe", chiffres.enseignants, "comptes enseignants en attente de la direction") }}
+  {{ tuile("/bureau/mails", chiffres.mails_echec, "mails non partis", True) }}
+</div>
+{% if not classes %}
+<div class="alert alert-info alerte-perso">Pour commencer : <a href="/bureau/classes">créez les classes de l'école</a>, puis <a href="/bureau/invitations">invitez les familles</a> et <a href="/equipe">l'équipe</a>.</div>
+{% endif %}
+{% if retards %}
+<div class="card mb-3"><div class="card-body">
+  <h2>Demandes sans réponse depuis plus d'une semaine</h2>
+  <p class="petit doux">Ces comptes attendent qu'un parent de la famille accepte leur arrivée. Le bureau ne peut pas accepter à sa place : il peut relancer la famille.</p>
+  {% for u in retards %}
+  <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+    <div class="flex-grow-1"><strong>{{ u.nom }}</strong> <span class="doux">{{ u.email }}</span> → famille <a href="/bureau/familles/{{ u.famille_attente_id }}">{{ u.famille_attente.nom }}</a>
+      <div class="petit doux">depuis le {{ u.attente_depuis|date_fr }} · invitation de {{ u.attente_par }}</div></div>
+    <form method="post" action="/bureau/accueils/{{ u.id }}/relancer"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-sm btn-outline-primary" type="submit">Relancer la famille</button></form>
+  </div>
+  {% endfor %}
+</div></div>
+{% endif %}
+<div class="card"><div class="card-body">
+  <h2>Prochaines versions</h2>
+  <p class="petit doux mb-0">Annonces et agenda, demandes de documents, paiements HelloAsso, heures associatives, passage d'année et exports arrivent dans les livrables suivants.</p>
+</div></div>
+{% endblock %}

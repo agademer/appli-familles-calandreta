@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titre %}Erreur {{ statut }}{% endblock %}
+{% block contenu %}
+<div class="card mx-auto mt-4 page-connexion"><div class="card-body text-center p-4">
+  <h1>{{ {404: "Page introuvable", 403: "Accès refusé", 500: "Petit souci"}.get(statut, "Oups") }}</h1>
+  <p class="doux">{{ texte }}</p>
+  <a class="btn btn-primary" href="/">Retour à l'accueil</a>
+</div></div>
+{% endblock %}

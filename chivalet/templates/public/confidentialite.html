@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titre %}Vos données{% endblock %}
+{% block contenu %}
+<div>
+<h1>Vos données dans l'appli</h1>
+<div class="card mt-3"><div class="card-body p-4">
+<p><strong>Qui est responsable ?</strong> L'association Calandreta Dau Chivalet, représentée par son président ou sa présidente.
+Contact : {% if contact %}<a href="mailto:{{ contact }}">{{ contact }}</a>{% else %}le bureau de l'association{% endif %}.</p>
+<p><strong>Pourquoi ces données ?</strong> Pour vous informer de la vie de l'école, recueillir les documents nécessaires à la scolarité
+(assurance, autorisations, fiche sanitaire), suivre les adhésions et vous relancer quand il manque quelque chose.</p>
+<p><strong>Quelles données ?</strong> Vos nom, mail et téléphone ; le prénom, la date de naissance, le niveau et la classe de vos enfants ;
+un contact en cas d'urgence ; votre choix pour le droit à l'image. Plus tard : les documents que vous déposez et les paiements faits
+sur HelloAsso (sans aucune donnée bancaire).</p>
+<p><strong>Qui les voit ?</strong> Vous, l'autre parent de votre famille, les membres du bureau, la direction pédagogique et l'enseignant
+de la classe de votre enfant (pour ses élèves seulement). La fiche sanitaire ne sera visible que par l'enseignant de la classe et la
+direction, pas par le bureau.</p>
+<p><strong>Où sont-elles ?</strong> Sur un serveur en France. Elles ne sont ni vendues, ni utilisées pour de la publicité. L'appli ne
+charge rien depuis d'autres sites (ni polices, ni statistiques, ni publicité) et n'utilise que les cookies nécessaires à la connexion.</p>
+<p><strong>Combien de temps ?</strong> La fiche sanitaire est supprimée à la fin de chaque année scolaire. Les autres documents sont
+gardés l'année scolaire puis un an. Votre compte est supprimé un an après le départ de votre dernier enfant. Le journal des mails
+envoyés est gardé un an.</p>
+<p class="mb-0"><strong>Vos droits :</strong> vous pouvez consulter, corriger ou faire supprimer vos données, vous opposer à certains
+usages et retirer à tout moment votre accord pour les photos (dans « Ma famille »). Écrivez au bureau. Si vous n'obtenez pas de
+réponse satisfaisante, vous pouvez vous adresser à la CNIL (cnil.fr).</p>
+</div></div>
+<p class="mt-3"><a href="/">← Retour à l'appli</a></p>
+</div>
+{% endblock %}

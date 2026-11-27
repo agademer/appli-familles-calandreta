@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titre %}Équipe{% endblock %}
+{% block contenu %}
+<h1 class="mb-3">Équipe</h1>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <h2>Bureau, direction, enseignants</h2>
+      {% for u in membres %}
+      <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+        <div class="flex-grow-1"><a href="/equipe/comptes/{{ u.id }}"><strong>{{ u.nom }}</strong></a>{% if u.fonction %} <span class="doux petit">{{ u.fonction }}</span>{% endif %}
+          <div class="petit doux">{{ u.email }}</div></div>
+        <div>{% for r in u.roles|sort %}<span class="pastille p-info ms-1">{{ NOMS_ROLES[r] }}</span>{% endfor %}
+          {% if u.id in demandes or u.classes_en_attente_ids %}<span class="pastille p-recu ms-1">en attente de la direction</span>{% endif %}
+          {% if not u.actif %}<span class="pastille p-refaire ms-1">désactivé</span>{% endif %}</div>
+      </div>
+      {% else %}<p class="doux">Personne.</p>{% endfor %}
+    </div></div>
+    {% if sans_rien %}
+    <div class="card mt-3"><div class="card-body">
+      <h2>Comptes sans famille ni rôle</h2>
+      <p class="petit doux">Ils ne voient rien (refus d'arrivée dans une famille, rôle retiré…). Ouvrez-les pour leur donner un rôle ou les désactiver.</p>
+      {% for u in sans_rien %}<div class="py-1"><a href="/equipe/comptes/{{ u.id }}">{{ u.nom }}</a> <span class="petit doux">{{ u.email }}</span></div>{% endfor %}
+    </div></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    {% if moi.a_role("bureau") %}
+    <div class="card mb-3"><div class="card-body">
+      <h2>Ajouter un enseignant</h2>
+      <p class="petit doux">Il reçoit une invitation ; après son inscription, la direction valide son accès à la classe.</p>
+      <form method="post" action="/equipe/enseignant">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="mb-2"><label class="form-label" for="e-nom">Prénom et nom</label><input class="form-control" id="e-nom" name="nom" maxlength="120"></div>
+        <div class="mb-2"><label class="form-label" for="e-mail">Mail</label><input class="form-control" id="e-mail" name="email" type="email" required></div>
+        <div class="mb-3"><label class="form-label" for="e-classe">Classe</label>
+          <select class="form-select" id="e-classe" name="classe"><option value="">— plus tard —</option>{% for c in classes %}<option value="{{ c.id }}">{{ c.nom }}</option>{% endfor %}</select></div>
+        <button class="btn btn-primary" type="submit">Envoyer l'invitation</button>
+      </form>
+    </div></div>
+    {% endif %}
+    <div class="card"><div class="card-body">
+      <h2>Trouver un compte</h2>
+      <p class="petit doux">Pour donner un rôle à un parent déjà inscrit (par exemple un nouveau membre du bureau).</p>
+      <form method="get" action="/equipe" class="d-flex gap-2" role="search">
+        <label class="visually-hidden" for="q">Nom ou mail</label>
+        <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Nom ou mail">
+        <button class="btn btn-outline-secondary" type="submit">Chercher</button>
+      </form>
+      {% for u in trouves %}<div class="py-1"><a href="/equipe/comptes/{{ u.id }}">{{ u.nom }}</a> <span class="petit doux">{{ u.email }}</span></div>
+      {% else %}{% if q %}<p class="doux mt-2">Aucun compte.</p>{% endif %}{% endfor %}
+      <p class="mt-3 mb-0 petit"><a href="/equipe/journal">Journal des actions sensibles</a>{% if moi.a_role("bureau") %} · <a href="/bureau/mails">Mails envoyés</a>{% endif %}</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

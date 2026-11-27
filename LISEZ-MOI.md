@@ -1,0 +1,86 @@
+# Appli Chivalet – version Python (livrable 1)
+
+L'appli des familles de la Calandreta Dau Chivalet, réécrite en Python (FastAPI, Jinja2 + Bootstrap, SQLAlchemy + SQLite).
+Elle reprend le cahier des charges de la version PocketBase. Ce premier livrable contient le **socle** : comptes, familles,
+classes, rôles, invitations et validations. Il est prêt à être mis en ligne sur Alwaysdata. Le reste arrive par livrables
+(voir `docs/plan-livrables.md`).
+
+## Essayer sur un ordinateur (familles inventées)
+
+Il faut Python 3.10 ou plus récent (https://www.python.org ; sous Windows, cocher « Add python.exe to PATH »).
+
+- **Windows** : double-cliquer sur `lancer-essai-windows.bat`.
+- **Mac ou Linux** : lancer `./lancer-essai.sh` dans un terminal.
+
+La première fois, le script crée un environnement Python (`.venv`), installe ce qu'il faut et remplit une base d'essai
+(`donnees-essai/`). Le navigateur s'ouvre ensuite sur http://127.0.0.1:8000.
+
+Comptes d'essai (mot de passe pour tous : **essai-chivalet**) :
+
+| Compte | Rôle |
+| --- | --- |
+| claire.martin@exemple.fr | Parent (Lina en GS-CP, Tom en PS-MS) |
+| sofia.roux@exemple.fr | Parent et bureau (présidente) |
+| karim.benali@exemple.fr | Parent et bureau (trésorier) |
+| ana.garcia@exemple.fr | Parent |
+| lucia.lopez@exemple.fr | Parent (Inès attend sa classe) |
+| mirelha@exemple.fr | Direction |
+| joan@exemple.fr | Enseignant, classe GS-CP |
+| marie@exemple.fr | Enseignante, classe CE1-CE2 |
+
+Les mails ne partent pas sur un ordinateur d'essai : on les lit dans l'espace bureau, menu Équipe, lien « Mails envoyés »
+(liens d'invitation compris). Pour repartir de zéro, supprimer le dossier `donnees-essai`.
+
+## À la main, dans n'importe quel environnement Python
+
+```
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt        (Windows : .venv\Scripts\pip ...)
+.venv/bin/python -m chivalet initialiser          crée la base et le premier compte du bureau
+.venv/bin/python -m chivalet demarrer             lance l'appli
+```
+
+Autres commandes : `python -m chivalet --help` (sauvegarder, verifier, creer-compte, donnees-exemple…).
+Le dossier de données est `donnees/` à côté de l'appli, ou celui indiqué par la variable `CHIVALET_DONNEES`.
+On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.0.1.zip`, puis commande `chivalet`.
+
+## Ce que fait ce livrable
+
+- **Connexion** par mail et mot de passe, « mot de passe oublié » par mail, blocage après 5 essais ratés en 15 minutes.
+- **Comptes uniquement sur invitation** (lien personnel valable 30 jours, une seule fois) :
+  - le bureau invite des familles (une ou des dizaines d'un coup) ; le parent crée son compte et déclare ses enfants ;
+  - le bureau choisit la classe de chaque enfant (« Inscriptions ») ; la famille est prévenue ;
+  - un parent invite l'autre parent, qui entre directement dans la famille ;
+  - si le bureau invite quelqu'un dans une famille qui a déjà un parent, **un parent de la famille doit accepter** ;
+    s'il refuse, le bureau et la direction sont prévenus ; sans réponse au bout d'une semaine, le bureau peut relancer ;
+  - le bureau invite les enseignants ; **la direction valide** leur accès à la classe.
+- **Rôles** (bureau, direction, enseignant) depuis l'onglet Équipe : personne ne change ses propres rôles, seule la
+  direction donne le rôle direction, un rôle enseignant ou une classe donnés par le bureau attendent la direction,
+  la direction est prévenue de chaque changement.
+- **Familles** (bureau) : recherche, filtre par classe, fiche famille (enfants, parents, contact d'urgence, droit à l'image),
+  doublons signalés (même prénom et même date de naissance), retrait d'un parent, suppression définitive (RGPD).
+- **Espace parent** : accueil, « Ma famille » (contact d'urgence, droit à l'image, inviter l'autre parent,
+  demander une modification au bureau), « Mon compte ».
+- **Espace enseignant** : ses classes, avec les parents à appeler, le contact d'urgence et le droit à l'image.
+- **Mails** envoyés par une file d'attente (réessais automatiques), journal des mails pour le bureau,
+  **journal des actions sensibles** pour le bureau et la direction.
+- Thème clair et sombre aux couleurs de la charte, utilisable sur téléphone, installable comme une appli.
+
+## Sécurité, en bref
+
+Contrôles faits par le serveur (pas seulement par les écrans) ; mots de passe chiffrés (scrypt) ; sessions côté serveur
+(déconnexion réelle, fermées au changement de mot de passe ou à la désactivation du compte) ; jeton anti-falsification
+sur chaque formulaire ; politique de contenu stricte (aucun script ni style externe, aucun code dans les pages) ;
+liens secrets jamais gardés en base (seulement leur empreinte) et masqués dans le journal des mails en production.
+Détails et tests : `docs/notice-developpeur.md`.
+
+## Dossiers
+
+| Dossier ou fichier | Contenu |
+| --- | --- |
+| `chivalet/` | L'appli : `models.py` (tables), `services.py` (règles et contrôles), `routes/` (pages), `templates/` (écrans), `static/` (styles, icônes, polices, Bootstrap) |
+| `chivalet/migrations/` | Évolutions de la base (Alembic), appliquées toutes seules au démarrage |
+| `tests/` | Tests automatiques : `python -m pytest` |
+| `docs/` | Plan des livrables, mise en ligne sur Alwaysdata, notice développeur |
+| `exemple.env` | Modèle des réglages (mail, adresse publique) à copier en `.env` dans le dossier de données |
+| `requirements.txt` | Versions exactes testées des bibliothèques |

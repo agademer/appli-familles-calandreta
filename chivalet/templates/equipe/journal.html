@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titre %}Journal{% endblock %}
+{% block contenu %}
+<h1 class="mb-1">Journal des actions sensibles</h1>
+<p class="doux petit">Invitations, inscriptions, rôles, validations, suppressions… Les 300 dernières.</p>
+<div class="card"><div class="list-group list-group-flush">
+{% for j in lignes %}<div class="list-group-item petit"><span class="doux">{{ j.le|date_heure_fr }}</span> · <strong>{{ j.action }}</strong> par {{ j.qui }}<div>{{ j.detail }}</div></div>
+{% else %}<div class="list-group-item doux">Rien pour l'instant.</div>{% endfor %}
+</div></div>
+{% endblock %}

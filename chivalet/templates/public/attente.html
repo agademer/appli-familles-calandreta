@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titre %}Compte en attente{% endblock %}
+{% block contenu %}
+<div class="card mx-auto mt-3 page-connexion"><div class="card-body p-4 text-center">
+  <i class="bi bi-hourglass-split chiffre text-body-secondary" aria-hidden="true"></i>
+  <h1 class="mt-2">Votre compte est en attente</h1>
+  {% if moi.famille_attente %}
+    <p>Un parent de la famille <strong>{{ moi.famille_attente.nom }}</strong> doit accepter votre arrivée. Il a été prévenu par mail.</p>
+    <p class="doux petit">Rien n'est visible tant qu'il n'a pas répondu. Sans réponse au bout d'une semaine, le bureau le relance.</p>
+  {% elif enseignant or moi.classes_en_attente_ids %}
+    <p>La direction doit valider votre accès enseignant. Elle a été prévenue par mail.</p>
+  {% else %}
+    <p>Votre compte n'est rattaché à aucune famille et n'a aucun rôle pour l'instant. Si c'est une erreur, contactez le bureau de l'association.</p>
+  {% endif %}
+  <a class="btn btn-outline-primary mt-2" href="/compte">Mon compte</a>
+</div></div>
+{% endblock %}

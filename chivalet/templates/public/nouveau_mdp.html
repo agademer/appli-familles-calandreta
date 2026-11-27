@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titre %}Nouveau mot de passe{% endblock %}
+{% block contenu %}
+<div class="page-connexion">
+  <h1 class="text-center mb-3">Nouveau mot de passe</h1>
+  <div class="card"><div class="card-body p-4">
+    <form method="post" action="/mot-de-passe/{{ jeton }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="mb-3">
+        <label class="form-label" for="mdp">Nouveau mot de passe</label>
+        <input class="form-control" id="mdp" name="mot_de_passe" type="password" minlength="10" required autocomplete="new-password" autofocus>
+        <div class="form-text">10 caractères au moins.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="mdp2">Encore une fois</label>
+        <input class="form-control" id="mdp2" name="mot_de_passe2" type="password" minlength="10" required autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary w-100" type="submit">Enregistrer</button>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

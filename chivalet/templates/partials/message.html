@@ -1,0 +1,14 @@
+{% if message %}
+{% set genre, texte, lien = message %}
+<div class="alert alerte-perso {{ {'succes': 'alert-success', 'erreur': 'alert-danger', 'info': 'alert-info'}.get(genre, 'alert-info') }}" role="{{ 'alert' if genre == 'erreur' else 'status' }}">
+  {{ texte }}
+  {% if lien %}
+  <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+    <span class="lien-a-copier flex-grow-1">{{ lien }}</span>
+    <button type="button" class="btn btn-sm btn-primary" data-copier="{{ lien }}">Copier le lien</button>
+  </div>
+  <div class="petit mt-1">Ce lien ne s'affichera plus : copiez-le maintenant si vous voulez l'envoyer par SMS.</div>
+  {% endif %}
+</div>
+{% endif %}
+{% if erreur %}<div class="alert alerte-perso alert-danger" role="alert">{{ erreur }}</div>{% endif %}

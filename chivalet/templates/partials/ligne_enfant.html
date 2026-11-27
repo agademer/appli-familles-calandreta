@@ -1,0 +1,24 @@
+{# Une ligne « enfant » du formulaire d'inscription ; e = {"prenom", "naissance", "niveau"} ou rien #}
+{% set e = e or {} %}
+<div class="ligne-enfant">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-sm-4">
+      <label class="form-label petit w-100">Prénom
+        <input class="form-control" name="enfant_prenom[]" maxlength="80" value="{{ e.prenom or '' }}"></label>
+    </div>
+    <div class="col-6 col-sm-4">
+      <label class="form-label petit w-100">Date de naissance
+        <input class="form-control" name="enfant_naissance[]" type="date" value="{{ e.naissance or '' }}"></label>
+    </div>
+    <div class="col-4 col-sm-3">
+      <label class="form-label petit w-100">Niveau
+        <select class="form-select" name="enfant_niveau[]">
+          <option value="">—</option>
+          {% for n in NIVEAUX %}<option value="{{ n }}" {% if e.niveau == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select></label>
+    </div>
+    <div class="col-2 col-sm-1 text-end">
+      <button type="button" class="btn btn-sm btn-link text-body-secondary mb-1" data-retirer-ligne aria-label="Retirer cette ligne"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+  </div>
+</div>

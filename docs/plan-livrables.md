@@ -1,0 +1,38 @@
+# Version Python – plan des livrables
+
+Décidé le 26 novembre 2026, à la demande d'Antoine : on garde le cahier des charges de la version PocketBase
+(`cahier-des-charges.md`, `cahier-des-charges-heures.md`) et on change d'outils :
+**FastAPI** (serveur), **Jinja2 + Bootstrap** (écrans en HTML), **SQLAlchemy + SQLite** (données).
+Chaque livrable est **utilisable en production** sur Alwaysdata et distribué sous forme de **zip** qui s'installe dans
+n'importe quel environnement Python (Windows, Mac, Linux). Pas de Docker.
+
+| Livrable | Contenu | État |
+| --- | --- | --- |
+| **1. Socle** | Comptes, connexion, mot de passe oublié ; invitations (familles, autre parent, enseignants) ; inscriptions validées par le bureau ; accord d'un parent pour rejoindre une famille ; validation des enseignants par la direction ; rôles ; familles, classes ; mails (file d'attente) ; journaux ; mise en ligne Alwaysdata ; sauvegardes | **Livré le 26 nov. 2026** (v1.0.1) |
+| 2. Informations | Annonces (école, classe), événements et agenda, vie de classe avec photos (protégées, respect du droit à l'image), réponses « J'ai lu » / « Je participe », cloche des notifications et préférences | À faire |
+| 3. Documents | Demandes (par famille ou par enfant, modèle à remplir, validation ou non, données de santé), dépôt depuis le téléphone (photos réduites et redressées), statuts, suivi familles × demandes, relances, rappels automatiques, « Tout imprimer » (PDF), « Tous les fichiers » (ZIP), archive papier ; fiches de santé visibles seulement de l'enseignant de la classe et de la direction | À faire |
+| 4. Paiements et année | HelloAsso (paiements reconnus, à rattacher, saisie à la main), organisation par année scolaire, passage d'année, exports Excel et PDF, suppression des fiches de santé en fin d'année | À faire |
+| 5. Heures associatives | Commissions, événements et tâches, inscriptions, porteurs de projet et responsables, validation, caution, cession des heures, relances (2 par an), bilan pour l'AG, contacter le porteur, écrire aux inscrits — **en convergence avec l'outil heures-asso** (voir plus bas) | À faire |
+| 6. Finitions | Mode sortie hors connexion (enseignant), notifications sur le téléphone, interface occitan-français, rattachement par l'enfant (voie de secours), fusion des doublons, mémo par rôle, relecture de sécurité extérieure | À faire |
+
+## Reprise de la version PocketBase
+
+La version PocketBase n'a jamais servi en production (seulement des familles inventées) : **pas de reprise de données**.
+Elle reste dans le dossier « apli ecole » comme référence (comportements détaillés, textes, tests de sécurité).
+
+## Convergence avec heures-asso
+
+Antoine et d'autres parents ont commencé de leur côté un outil « heures-asso ». Le livrable 5 doit en tirer parti
+plutôt que repartir de zéro. **En attente de l'archive du code d'heures-asso** pour :
+
+1. comparer ses tables et ses écrans avec `cahier-des-charges-heures.md` ;
+2. reprendre ce qui est commun (modèle des événements et tâches, écrans déjà validés par les parents) dans le
+   paquet `chivalet`, avec les mêmes outils (FastAPI, Jinja2, SQLAlchemy) ;
+3. prévoir, si heures-asso a déjà des données réelles, une commande d'import vers l'appli ;
+4. laisser de côté la partie Docker (inutile sur Alwaysdata).
+
+## Journal
+
+- 26 nov. 2026 : livrable 1 (socle), 31 tests automatiques, écrans vérifiés dans le navigateur (téléphone et
+  ordinateur, thème clair et sombre).
+- 26 nov. 2026 : v1.0.1, script d'essai Windows testé sur l'ordinateur de Paul (Python 3.13) ; message clair quand Python manque.

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titre %}Inscriptions à valider{% endblock %}
+{% block contenu %}
+<h1 class="mb-1">Inscriptions à valider</h1>
+<p class="doux">Les enfants déclarés par les familles, sans classe pour l'instant. Choisissez la classe de chacun ; la famille est prévenue.</p>
+{% if not classes %}<div class="alert alert-warning alerte-perso">Aucune classe : <a href="/bureau/classes">créez d'abord les classes</a>.</div>{% endif %}
+{% if enfants %}
+<form method="post" action="/bureau/inscriptions">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="card"><div class="table-responsive">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Enfant</th><th>Famille</th><th>Déclaré le</th><th>Classe</th></tr></thead>
+    <tbody>
+    {% for e in enfants %}
+    <tr>
+      <td><strong>{{ e.prenom }}</strong> <span class="doux">{{ e.niveau }}</span>{% if e.date_naissance %}<div class="petit doux">{{ e.date_naissance|date_fr }}</div>{% endif %}
+        {% if doublons[e.id] %}<div class="pastille p-recu mt-1">doublon possible : {% for d in doublons[e.id] %}famille {{ d.famille.nom }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}</td>
+      <td><a href="/bureau/familles/{{ e.famille_id }}">{{ e.famille.nom }}</a></td>
+      <td class="petit doux">{{ e.cree_le|date_fr }}</td>
+      <td><label class="visually-hidden" for="c{{ e.id }}">Classe de {{ e.prenom }}</label>
+        <select class="form-select form-select-sm" id="c{{ e.id }}" name="classe_{{ e.id }}">
+          <option value="">— à choisir —</option>
+          {% for c in classes %}<option value="{{ c.id }}" {% if suggestions.get(e.id) == c.id %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+        </select></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div></div>
+  <button class="btn btn-primary mt-3" type="submit">Valider les classes choisies</button>
+  <p class="petit doux mt-2">La classe est proposée d'après le niveau quand une seule classe correspond : vérifiez avant de valider.</p>
+</form>
+{% else %}
+<div class="card"><div class="card-body"><strong>Rien à valider.</strong></div></div>
+{% endif %}
+{% endblock %}

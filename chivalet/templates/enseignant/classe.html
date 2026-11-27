@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titre %}Mes classes{% endblock %}
+{% block contenu %}
+<h1 class="mb-3">Escolans</h1>
+{% for c in classes %}
+<div class="card mb-3"><div class="card-body">
+  <h2>{{ c.nom }} <span class="doux fs-6">· {{ par_classe[c.id]|length }} élève(s)</span></h2>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Élève</th><th>Parents</th><th class="d-none d-md-table-cell">Urgence</th><th>Photos</th></tr></thead>
+    <tbody>
+    {% for e in par_classe[c.id] %}
+    <tr>
+      <td><strong>{{ e.prenom }}</strong> {{ e.famille.nom }} <span class="doux petit">{{ e.niveau }}</span></td>
+      <td class="petit">{% for p in e.famille.parents if p.actif %}<div>{{ p.nom }}{% if p.telephone %} · <a href="tel:{{ p.telephone|replace(' ', '') }}">{{ p.telephone }}</a>{% endif %}</div>{% else %}<span class="doux">—</span>{% endfor %}</td>
+      <td class="petit d-none d-md-table-cell">{{ e.famille.contact_urgence or "—" }}</td>
+      <td>{% if e.famille.droit_image == "autorise" %}<span class="pastille p-valide">oui</span>{% elif e.famille.droit_image == "refuse" %}<span class="pastille p-refaire">non</span>{% else %}<span class="pastille p-attente">?</span>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="4" class="doux">Aucun élève pour l'instant.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% else %}
+<div class="card"><div class="card-body">
+  {% if moi.classes_en_attente_ids %}La direction doit encore valider votre accès à votre classe.{% else %}Aucune classe ne vous est attribuée pour l'instant : demandez au bureau.{% endif %}
+</div></div>
+{% endfor %}
+{% endblock %}

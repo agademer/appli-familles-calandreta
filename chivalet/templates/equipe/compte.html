@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titre %}{{ cible.nom }}{% endblock %}
+{% block contenu %}
+<p class="mb-1"><a href="/equipe">← Équipe</a></p>
+<h1 class="mb-3">{{ cible.nom }} {% if not cible.actif %}<span class="pastille p-refaire align-middle">désactivé</span>{% endif %}</h1>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-4">Mail</dt><dd class="col-8">{{ cible.email }}</dd>
+        <dt class="col-4">Téléphone</dt><dd class="col-8">{{ cible.telephone or "—" }}</dd>
+        <dt class="col-4">Famille</dt><dd class="col-8">{% if cible.famille %}{% if moi.a_role("bureau") %}<a href="/bureau/familles/{{ cible.famille_id }}">{{ cible.famille.nom }}</a>{% else %}{{ cible.famille.nom }}{% endif %}
+          {% elif cible.famille_attente %}attend l'accord de la famille {{ cible.famille_attente.nom }}{% else %}—{% endif %}</dd>
+        <dt class="col-4">Inscrit le</dt><dd class="col-8">{{ cible.cree_le|date_fr }}</dd>
+        <dt class="col-4">Connexion</dt><dd class="col-8">{{ cible.derniere_connexion|date_heure_fr or "jamais" }}</dd>
+      </dl>
+      {% if moi.a_role("bureau") %}
+      <form method="post" action="/equipe/comptes/{{ cible.id }}/nom" class="d-flex gap-2 mt-3">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="visually-hidden" for="nom">Nom affiché</label>
+        <input class="form-control form-control-sm" id="nom" name="nom" value="{{ cible.nom }}" maxlength="120" required>
+        <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">Changer le nom</button>
+      </form>
+      {% if cible.id != moi.id %}
+      <form method="post" action="/equipe/comptes/{{ cible.id }}/actif" class="mt-3">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {% if cible.actif %}
+        <button class="btn btn-sm btn-outline-danger" name="actif" value="non" type="submit" data-confirmer="Désactiver le compte de {{ cible.nom }} ? Il ne pourra plus se connecter.">Désactiver le compte</button>
+        {% else %}
+        <button class="btn btn-sm btn-outline-primary" name="actif" value="oui" type="submit">Réactiver le compte</button>
+        {% endif %}
+      </form>
+      {% endif %}
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h2>Rôles</h2>
+      {% if cible.id == moi.id %}
+        <p>{% for r in cible.roles|sort %}<span class="pastille p-info me-1">{{ NOMS_ROLES[r] }}</span>{% else %}Aucun rôle.{% endfor %}</p>
+        <p class="petit doux mb-0">Vous ne pouvez pas changer vos propres rôles : demandez à un autre membre du bureau (ou de la direction).</p>
+      {% else %}
+      <form method="post" action="/equipe/comptes/{{ cible.id }}/roles">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="roles" value="bureau" id="role-bureau" {% if cible.a_role("bureau") %}checked{% endif %} {% if not moi.a_role("bureau") %}disabled{% endif %}><label class="form-check-label" for="role-bureau">Bureau</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="roles" value="direction" id="role-direction" {% if cible.a_role("direction") %}checked{% endif %} {% if not moi.a_role("direction") %}disabled{% endif %}><label class="form-check-label" for="role-direction">Direction <span class="petit doux">(donné seulement par la direction)</span></label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="roles" value="enseignant" id="role-enseignant" {% if cible.a_role("enseignant") or demande %}checked{% endif %}><label class="form-check-label" for="role-enseignant">Enseignant
+          {% if demande %}<span class="pastille p-recu">en attente de la direction</span>{% endif %}</label></div>
+        <div id="zone-classes" class="ms-4 mt-2">
+          <span class="petit doux d-block mb-1">Classes :</span>
+          {% for c in classes %}<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="classes" value="{{ c.id }}" id="cl{{ c.id }}" {% if c.id in cible.classes_ids or c.id in cible.classes_en_attente_ids %}checked{% endif %}><label class="form-check-label petit" for="cl{{ c.id }}">{{ c.nom }}{% if c.id in cible.classes_en_attente_ids %} <span class="pastille p-recu">en attente</span>{% endif %}</label></div>{% endfor %}
+        </div>
+        <div class="mt-3 mb-3"><label class="form-label" for="fonction">Fonction <span class="doux petit">(présidente, trésorier, directrice…)</span></label>
+          <input class="form-control form-control-sm" id="fonction" name="fonction" value="{{ cible.fonction }}" maxlength="80"></div>
+        <button class="btn btn-primary" type="submit">Enregistrer</button>
+        {% if not moi.a_role("direction") %}<p class="petit doux mt-2 mb-0">Un rôle enseignant ou une classe en plus attendent la validation de la direction. La direction est prévenue de chaque changement.</p>{% endif %}
+      </form>
+      {% endif %}
+    </div></div>
+  </div>
+  {% if journal %}
+  <div class="col-12"><div class="card"><div class="card-body">
+    <h2>Historique</h2>
+    {% for j in journal %}<div class="petit py-1 border-top"><span class="doux">{{ j.le|date_heure_fr }}</span> · <strong>{{ j.action }}</strong> par {{ j.qui }} — {{ j.detail }}</div>{% endfor %}
+  </div></div></div>
+  {% endif %}
+</div>
+{% endblock %}
