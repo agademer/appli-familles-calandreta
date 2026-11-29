@@ -22,6 +22,9 @@ SQLite (un seul fichier), Uvicorn (serveur HTTP). Pas de Node, pas de Docker, ri
 | `chivalet/routes/gestion.py` | Pages Paiements, Année, exports Excel (openpyxl) et adresse de notification HelloAsso |
 | `chivalet/heures.py` | Règles des heures associatives : rôles (porteur, responsable), bilan d'un parent, inscriptions, déclarations, validations, messages, relances, bilan AG (livrable 5) |
 | `chivalet/import_heures.py` | Reprise des données de heures-asso (dossier `seeds` ou base SQLite) |
+| `chivalet/push.py` | Notifications sur le téléphone (Web Push) : abonnements, file d'envoi, chiffrement, clé VAPID (livrable 6) |
+| `chivalet/langues.py` | Traductions en occitan : `t("texte français")` dans les gabarits (livrable 6) |
+| `chivalet/routes/sortie.py` | Mode sortie (enseignant, direction), page `/hors-ligne` et travailleur `/sw.js` (livrable 6) |
 | `chivalet/photos.py` | Photos : vérification, redressement, réduction, retrait des métadonnées, rangement dans `donnees/fichiers/photos` |
 | `chivalet/web.py` | Connexion (sessions), protection des formulaires, messages, rendu des pages, formats de date |
 | `chivalet/routes/*.py` | Les pages, par espace : `public`, `compte`, `parent`, `bureau`, `equipe` (bureau + direction), `direction` (direction + enseignant), `informations` (nouvelles, agenda, photos, cloche), `documents`, `heures` |
@@ -42,7 +45,7 @@ Règle : une page lit le formulaire (`formulaire()` vérifie le jeton), appelle 
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest httpx2
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet donnees-exemple
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet demarrer
-.venv/bin/python -m pytest              # 74 tests, une quarantaine de secondes
+.venv/bin/python -m pytest              # 86 tests, environ une minute
 ```
 
 ## Changer une table
@@ -82,6 +85,9 @@ CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet demarrer
   famille ne sont changés que par le bureau ; un parent ne place pas son enfant dans une classe.
 - Journal des actions sensibles (table `journal`), visible du bureau et de la direction.
 
+- Livrable 6 : voir `docs/relecture-securite.md` (mode sortie, notifications, rattachement par l'enfant, fusion,
+  langue), écrit pour la relecture extérieure.
+
 Limite connue (comme dans la version PocketBase) : quand le bureau crée une famille sans compte puis invite une
 adresse, le premier inscrit entre directement (il n'y a personne à qui demander).
 
@@ -92,3 +98,9 @@ adresse, le premier inscrit entre directement (il n'y a personne à qui demander
 - Le parent ne peut plus changer son nom affiché lui-même (c'était déjà le cas depuis le 17 nov.) : bureau seulement.
 - Plus d'interface d'administration technique (celle de PocketBase) : tout se fait dans l'appli ou en ligne de commande.
 - Le compte « administrateur » n'existe plus : les premiers comptes bureau et direction se créent en ligne de commande.
+
+## Traduire en occitan
+
+Dans un gabarit, écrire `{{ t("Texte en français") }}`, puis ajouter la ligne `"Texte en français": "Tèxte en occitan",`
+dans `chivalet/langues.py`. Sans traduction, le français s'affiche. Attention : ne jamais appeler une variable `t`
+dans un gabarit (`{% for t in ... %}`), cela cacherait la fonction.

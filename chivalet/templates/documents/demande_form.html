@@ -26,7 +26,7 @@
   <div class="row g-3 mb-3">
     <div class="col-sm-6"><label class="form-label" for="date_limite">Date limite</label><input class="form-control" type="date" id="date_limite" name="date_limite" required value="{{ v('date_limite') }}"></div>
     <div class="col-sm-6"><label class="form-label" for="rappel">Rappel automatique aux retardataires</label>
-      <select class="form-select" id="rappel" name="rappel_jours">{% for j, t in RAPPELS.items() %}<option value="{{ j }}" {% if v('rappel_jours', '3') == j|string %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <select class="form-select" id="rappel" name="rappel_jours">{% for j, lib in RAPPELS.items() %}<option value="{{ j }}" {% if v('rappel_jours', '3') == j|string %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></div>
   </div>
   {% if not d %}
   <div class="mb-3"><label class="form-label" for="dest">Pour qui ?</label>

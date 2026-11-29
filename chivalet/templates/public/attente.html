@@ -10,7 +10,10 @@
   {% elif enseignant or moi.classes_en_attente_ids %}
     <p>La direction doit valider votre accès enseignant. Elle a été prévenue par mail.</p>
   {% else %}
-    <p>Votre compte n'est rattaché à aucune famille et n'a aucun rôle pour l'instant. Si c'est une erreur, contactez le bureau de l'association.</p>
+    <p>Votre compte n'est rattaché à aucune famille et n'a aucun rôle pour l'instant.</p>
+    <hr>
+    {% include "partials/rattachement.html" %}
+    <p class="doux petit mt-3 mb-0">Sinon, contactez le bureau de l'association.</p>
   {% endif %}
   <a class="btn btn-outline-primary mt-2" href="/compte">Mon compte</a>
 </div></div>

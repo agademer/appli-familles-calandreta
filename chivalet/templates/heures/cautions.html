@@ -8,7 +8,7 @@
   <form method="post" action="/heures/cautions/{{ f.id }}" class="list-group-item d-flex flex-wrap gap-2 align-items-center" id="c{{ f.id }}"><input type="hidden" name="csrf" value="{{ csrf }}">
     <strong class="flex-grow-1">{{ f.nom }}</strong>
     <label class="visually-hidden" for="e{{ f.id }}">État</label>
-    <select class="form-select form-select-sm w-auto" id="e{{ f.id }}" name="etat">{% for k, t in ETATS.items() %}<option value="{{ k }}" {% if (c.etat if c else 'attendue') == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    <select class="form-select form-select-sm w-auto" id="e{{ f.id }}" name="etat">{% for k, lib in ETATS.items() %}<option value="{{ k }}" {% if (c.etat if c else 'attendue') == k %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select>
     <label class="visually-hidden" for="n{{ f.id }}">Note</label>
     <input class="form-control form-control-sm w-auto" id="n{{ f.id }}" name="note" maxlength="200" placeholder="Chèque n°…" value="{{ c.note if c else '' }}">
     <button class="btn btn-sm btn-outline-primary">OK</button>

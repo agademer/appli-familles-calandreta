@@ -1,8 +1,8 @@
 {% macro statut_h(s) -%}
-<span class="pastille {{ {'attente': 'p-recu', 'valide': 'p-valide', 'refuse': 'p-refaire'}[s] }}">{{ {'attente': 'En attente', 'valide': 'Validée', 'refuse': 'Refusée'}[s] }}</span>
+<span class="pastille {{ {'attente': 'p-recu', 'valide': 'p-valide', 'refuse': 'p-refaire'}[s] }}">{{ t({'attente': 'En attente', 'valide': 'Validée', 'refuse': 'Refusée'}[s]) }}</span>
 {%- endmacro %}
 {% macro categorie_h(etat) -%}
-<span class="pastille {{ {'ok': 'p-valide', 'attente': 'p-recu', 'manque': 'p-attente'}[etat] }}">{{ {'ok': 'fait', 'attente': 'en attente', 'manque': 'à faire'}[etat] }}</span>
+<span class="pastille {{ {'ok': 'p-valide', 'attente': 'p-recu', 'manque': 'p-attente'}[etat] }}">{{ t({'ok': 'fait', 'attente': 'en attente', 'manque': 'à faire'}[etat]) }}</span>
 {%- endmacro %}
 {% macro jauge(b) -%}
 {# barre en SVG : le CSP de l'appli interdit les attributs style #}

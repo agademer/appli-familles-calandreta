@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titre %}Mode sortie{% endblock %}
+{% block contenu %}
+<h1 class="mb-1">Mode sortie</h1>
+<p class="doux petit">La liste de la classe pour une sortie : autorisations, parents, contact d'urgence, droit à l'image. Aucune donnée de santé.
+  Vous pouvez la garder sur ce téléphone pour la journée, même sans réseau ; elle s'efface demain et quand vous vous déconnectez.</p>
+<form method="get" action="/sortie" class="row g-2 align-items-end mb-3 no-print">
+  <div class="col-sm-4"><label class="form-label" for="classe">Classe</label>
+    <select class="form-select" id="classe" name="classe" data-envoi-auto>
+      {% if not c %}<option value="">Choisir…</option>{% endif %}
+      {% for x in classes %}<option value="{{ x.id }}" {% if c and x.id == c.id %}selected{% endif %}>{{ x.nom }}</option>{% endfor %}
+    </select></div>
+  {% if c %}
+  <div class="col-sm-8"><label class="form-label" for="demande">Autorisation à vérifier</label>
+    <select class="form-select" id="demande" name="demande" data-envoi-auto>
+      <option value="">Aucune</option>
+      {% for x in demandes %}<option value="{{ x.id }}" {% if d and x.id == d.id %}selected{% endif %}>{{ x.titre }} ({{ x.date_limite|date_fr }})</option>{% endfor %}
+    </select></div>
+  {% endif %}
+  <noscript><div class="col-12"><button class="btn btn-primary">Afficher</button></div></noscript>
+</form>
+{% if not classes %}
+<div class="card"><div class="card-body doux">Aucune classe ne vous est attribuée.</div></div>
+{% elif donnees %}
+<div class="d-flex flex-wrap gap-2 mb-3 no-print">
+  <button class="btn btn-primary" type="button" data-sortie-garder><i class="bi bi-phone" aria-hidden="true"></i> Garder sur le téléphone</button>
+  <button class="btn btn-outline-secondary" type="button" data-sortie-oublier hidden>Effacer la copie du téléphone</button>
+  <button class="btn btn-outline-secondary" type="button" data-imprimer><i class="bi bi-printer" aria-hidden="true"></i> Imprimer</button>
+</div>
+<div id="etat-copie" class="alert alert-info alerte-perso petit" role="status" hidden></div>
+<script type="application/json" id="donnees-sortie">{{ donnees_json|safe }}</script>
+<div id="liste-sortie"></div>
+<noscript><p class="doux">Le mode sortie a besoin de JavaScript.</p></noscript>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/js/sortie.js?v={{ version }}"></script>{% endblock %}

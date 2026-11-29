@@ -23,7 +23,7 @@
         <option value="">Choisir…</option>
         {% for ev in passes %}
         <optgroup label="{{ ev.date|date_fr }} · {{ ev.nom }}">
-          {% for t in ev.taches %}<option value="{{ ev.id }}-{{ t.id }}" data-heures="{{ '%g'|format(t.heures) if ev.compte_heures else '' }}" {% if choix == ev.id ~ '-' ~ t.id %}selected{% endif %}>{{ t.nom }} ({{ '%g'|format(t.heures) }} h){% if t.id in mes %} · inscrit{% endif %}</option>{% else %}<option value="{{ ev.id }}-0" {% if choix in [ev.id ~ '-0', ev.id|string] %}selected{% endif %}>{{ ev.nom }}</option>{% endfor %}
+          {% for ta in ev.taches %}<option value="{{ ev.id }}-{{ ta.id }}" data-heures="{{ '%g'|format(ta.heures) if ev.compte_heures else '' }}" {% if choix == ev.id ~ '-' ~ ta.id %}selected{% endif %}>{{ ta.nom }} ({{ '%g'|format(ta.heures) }} h){% if ta.id in mes %} · inscrit{% endif %}</option>{% else %}<option value="{{ ev.id }}-0" {% if choix in [ev.id ~ '-0', ev.id|string] %}selected{% endif %}>{{ ev.nom }}</option>{% endfor %}
         </optgroup>
         {% endfor %}
       </select>

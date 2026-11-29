@@ -29,13 +29,24 @@
         <input class="form-control" id="tel" name="telephone" type="tel" maxlength="30" autocomplete="tel" value="{{ val('telephone') }}">
       </div>
       {% if inv.type == "famille" %}
+      {% set deja = val('deja_inscrit') == 'oui' %}
+      <fieldset class="mb-3"><legend class="form-label fs-6">Votre famille</legend>
+        <div class="form-check"><input class="form-check-input" type="radio" name="deja_inscrit" id="di-non" value="non" data-deja-inscrit {% if not deja %}checked{% endif %}><label class="form-check-label" for="di-non">Je crée la fiche de ma famille</label></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="deja_inscrit" id="di-oui" value="oui" data-deja-inscrit {% if deja %}checked{% endif %}><label class="form-check-label" for="di-oui">L'autre parent a déjà inscrit nos enfants : je rejoins sa famille</label></div>
+      </fieldset>
+      <div class="row g-2 mb-3" data-zone-deja="oui" {% if not deja %}hidden{% endif %}>
+        <div class="col-sm-6"><label class="form-label" for="rp">Prénom d'un de vos enfants</label><input class="form-control" id="rp" name="rattache_prenom" maxlength="80" value="{{ val('rattache_prenom') }}"></div>
+        <div class="col-sm-6"><label class="form-label" for="rn">Sa date de naissance</label><input class="form-control" type="date" id="rn" name="rattache_naissance" value="{{ val('rattache_naissance') }}"></div>
+        <div class="col-12 form-text">Un parent de la famille confirmera votre arrivée. En attendant, vous ne voyez rien de la famille.</div>
+      </div>
+      <div data-zone-deja="non" {% if deja %}hidden{% endif %}>
       <div class="mb-3">
         <label class="form-label" for="nom_famille">Nom de la famille</label>
         <input class="form-control" id="nom_famille" name="nom_famille" required maxlength="120" value="{{ val('nom_famille') }}">
         <div class="form-text">Tel qu'il apparaîtra pour l'école, par exemple « Martin » ou « Martin-Roux ».</div>
       </div>
       {% endif %}
-      {% if declarer %}
+      {% if declarer %}{% if inv.type == "famille" %}{% else %}<div>{% endif %}
       <fieldset class="mb-3">
         <legend class="h3">Vos enfants à l'école</legend>
         <div id="enfants">
@@ -45,7 +56,8 @@
         <div class="form-text">Le bureau choisira ensuite la classe de chaque enfant.</div>
         <template id="modele-enfant">{% with e = None %}{% include "partials/ligne_enfant.html" %}{% endwith %}</template>
       </fieldset>
-      {% endif %}
+      </div>
+      {% elif inv.type == "famille" %}</div>{% endif %}
       <div class="mb-3">
         <label class="form-label" for="mdp">Mot de passe</label>
         <input class="form-control" id="mdp" name="mot_de_passe" type="password" minlength="10" required autocomplete="new-password">

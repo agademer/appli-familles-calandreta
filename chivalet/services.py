@@ -69,9 +69,20 @@ def comptes_avec_role(db: Session, role: str) -> list[Utilisateur]:
 
 def notifier(db: Session, u: Utilisateur, type_: str, titre: str, texte_: str = "", chemin: str = "",
              par_mail: bool = True) -> None:
-    """Notification sous la cloche, et mail si la personne a choisi « par mail » ou « les deux »."""
+    """Notification sous la cloche, plus selon le choix de la personne : mail, téléphone, les deux, ou rien de plus.
+
+    Choix « téléphone » sans téléphone abonné : le mail part à la place, pour que rien ne se perde.
+    ``par_mail=False`` (simple information) : ni mail ni téléphone."""
+    from . import push
+
     db.add(Notification(utilisateur_id=u.id, type=type_, titre=titre[:200], texte=texte_[:3000], lien=chemin[:300]))
-    if par_mail and u.actif and u.notifications in ("mail", "les_deux"):
+    if not par_mail or not u.actif:
+        return
+    pref = u.notifications
+    telephone = pref in ("telephone", "les_deux") and push.a_un_appareil(db, u)
+    if telephone:
+        push.mettre_en_file(db, u, titre, texte_, chemin)
+    if pref in ("mail", "les_deux") or (pref == "telephone" and not telephone):
         corps = texte_ + (f"\n\n{lien(chemin)}" if chemin else "")
         mail.mettre_en_file(db, u.email, titre, corps)
 
@@ -244,8 +255,12 @@ def inscrire(
     telephone: str = "",
     nom_famille: str = "",
     enfants: list[EnfantDeclare] | None = None,
+    rattachement: tuple[str, date | None] | None = None,
 ) -> tuple[Utilisateur, str]:
-    """Crée le compte. Renvoie (compte, attente) avec attente = "", "famille" ou "direction"."""
+    """Crée le compte. Renvoie (compte, attente) avec attente = "", "famille", "rattachement" ou "direction".
+
+    ``rattachement`` (prénom, date de naissance d'un enfant déjà inscrit) : avec une invitation « famille », le parent
+    ne crée pas de famille, il demande à rejoindre celle de son enfant (voie de secours du deuxième parent)."""
     nom = " ".join(nom.split())[:120]
     if len(nom) < 2:
         raise Refus("Indiquez votre prénom et votre nom.")
@@ -255,17 +270,24 @@ def inscrire(
     if db.scalar(select(Utilisateur).where(Utilisateur.email == inv.email)):
         raise Refus("Un compte existe déjà avec ce mail. Connectez-vous.")
     enfants = enfants or []
-    declarer = doit_declarer_enfants(db, inv)
+    if rattachement is not None and inv.type != "famille":
+        rattachement = None
+    if rattachement is not None:
+        _verifier_rattachement(*rattachement)
+        enfants = []
+    declarer = doit_declarer_enfants(db, inv) and rattachement is None
     if declarer and not enfants:
         raise Refus("Ajoutez au moins un enfant.")
-    if inv.type == "famille" and len(nom_famille.strip()) < 2:
+    if inv.type == "famille" and rattachement is None and len(nom_famille.strip()) < 2:
         raise Refus("Indiquez le nom de la famille.")
 
     u = Utilisateur(email=inv.email, nom=nom, mot_de_passe=hacher_mot_de_passe(mot_de_passe),
                     telephone=telephone.strip()[:30], notifications="mail")
     attente = ""
     famille: Famille | None = None
-    if inv.type == "famille":
+    if inv.type == "famille" and rattachement is not None:
+        attente = "rattachement"
+    elif inv.type == "famille":
         famille = Famille(nom=" ".join(nom_famille.split())[:120])
         db.add(famille)
         db.flush()
@@ -301,7 +323,10 @@ def inscrire(
     journaliser(db, u, "inscription", f"{inv.type} · {u.email}" + (f" · famille {famille.nom}" if famille else ""))
 
     # Qui prévenir
-    if inv.type == "famille":
+    if attente == "rattachement":
+        if demander_rattachement(db, u, *rattachement):
+            attente = "famille"
+    elif inv.type == "famille":
         prevenir_role(db, "bureau", f"Nouvelle famille à valider : {famille.nom}",
                       f"{u.nom} a créé le compte de la famille {famille.nom} et déclaré "
                       f"{len(enfants)} enfant(s).\nChoisissez leur classe : {lien('/bureau/inscriptions')}")
@@ -364,6 +389,133 @@ def accueils_en_retard(db: Session) -> list[Utilisateur]:
             )
         )
     )
+
+
+# ---------------------------------------------------------------- rattachement par l'enfant (voie de secours)
+
+RATTACHEMENTS_PAR_JOUR = 3
+
+
+def _verifier_rattachement(prenom: str, naissance: date | None) -> None:
+    if len(prenom.strip()) < 2 or naissance is None:
+        raise Refus("Indiquez le prénom et la date de naissance de votre enfant.")
+    if not (date(2000, 1, 1) <= naissance <= date.today()):
+        raise Refus("Date de naissance incorrecte.")
+
+
+def demander_rattachement(db: Session, u: Utilisateur, prenom: str, naissance: date | None) -> bool:
+    """Le parent donne le prénom et la date de naissance d'un enfant déjà inscrit.
+
+    Si un seul enfant correspond, un parent de cette famille doit accepter (comme pour une invitation du bureau).
+    Sinon, le bureau est prévenu. La réponse affichée est la même dans les deux cas : on ne peut pas s'en servir pour
+    savoir quels enfants sont inscrits. Renvoie True si une famille a été trouvée (pour les tests et le journal)."""
+    _verifier_rattachement(prenom, naissance)
+    if u.famille_id or u.famille_attente_id:
+        raise Refus("Votre compte est déjà rattaché à une famille, ou une demande est en cours.")
+    hier = maintenant() - timedelta(days=1)
+    n = db.scalar(select(func.count()).select_from(Journal).where(
+        Journal.utilisateur_id == u.id, Journal.action == "rattachement demandé", Journal.le > hier)) or 0
+    if n >= RATTACHEMENTS_PAR_JOUR:
+        raise Refus("Trop de demandes aujourd'hui : réessayez demain, ou écrivez au bureau.")
+    prenom = " ".join(prenom.split())[:80]
+    trouves = list(db.scalars(select(Enfant).where(func.lower(Enfant.prenom) == prenom.lower(),
+                                                   Enfant.date_naissance == naissance, Enfant.ancien_eleve.is_(False))))
+    familles = {e.famille_id: e.famille for e in trouves}
+    quoi = f"{prenom}, né(e) le {naissance:%d/%m/%Y}"
+    journaliser(db, u, "rattachement demandé", f"{u.email} · {quoi} · {len(familles)} famille(s) trouvée(s)")
+    if len(familles) == 1 and famille_a_des_parents(db, next(iter(familles))):
+        famille = next(iter(familles.values()))
+        quoi = f"{trouves[0].prenom}, né(e) le {naissance:%d/%m/%Y}"
+        u.famille_attente_id = famille.id
+        u.attente_depuis = maintenant()
+        u.attente_par = f"rattachement par l'enfant ({trouves[0].prenom})"[:120]
+        prevenir_famille(db, famille, f"{u.nom} demande à rejoindre votre famille",
+                         f"{u.nom} ({u.email}) dit être parent de {quoi} et demande à rejoindre la famille "
+                         f"{famille.nom}.\nIl ne voit rien tant qu'un parent de la famille n'a pas accepté. Pour "
+                         f"répondre : {lien('/parent/famille')}\nSi vous ne connaissez pas cette personne, refusez : "
+                         "le bureau et la direction seront prévenus.")
+        return True
+    prevenir_role(db, "bureau", f"Demande de rattachement à vérifier : {u.nom}",
+                  f"{u.nom} ({u.email}) dit être parent de {quoi}, mais l'appli ne trouve "
+                  f"{'aucun enfant' if not familles else 'plusieurs familles'} qui corresponde.\nVérifiez et, si c'est "
+                  f"bien un parent, invitez-le depuis la fiche de sa famille : {lien('/bureau/familles')}")
+    return False
+
+
+# ---------------------------------------------------------------- doublons : fusion de deux familles
+
+def fusionner_familles(db: Session, auteur: Utilisateur, garder: Famille, absorber: Famille, confirmation: str) -> str:
+    """Le bureau réunit deux fiches qui sont la même famille : parents, enfants, documents, réponses, paiements et
+    cautions passent dans « garder », puis « absorber » est supprimée. Les enfants en double (même prénom, même date
+    de naissance) sont réunis aussi."""
+    from .models import Caution, Depot, Paiement, Reponse, demandes_familles
+
+    if not auteur.a_role("bureau"):
+        raise Refus("Réservé au bureau.")
+    if garder.id == absorber.id:
+        raise Refus("Choisissez deux familles différentes.")
+    if confirmation.strip().lower() != absorber.nom.strip().lower():
+        raise Refus(f"Pour confirmer, tapez le nom de la famille qui disparaît : « {absorber.nom} ».")
+    nom_absorbee = absorber.nom
+    # enfants : les doublons sont réunis, les autres changent de famille
+    par_cle = {(e.prenom.lower(), e.date_naissance): e for e in garder.enfants}
+    correspondance: dict[int, int] = {}
+    for e in list(absorber.enfants):
+        jumeau = par_cle.get((e.prenom.lower(), e.date_naissance)) if e.date_naissance else None
+        if jumeau is not None:
+            correspondance[e.id] = jumeau.id
+            if jumeau.classe_id is None:
+                jumeau.classe_id = e.classe_id
+        else:
+            e.famille_id = garder.id
+    db.flush()
+    # documents déposés
+    for dep in db.scalars(select(Depot).where(Depot.famille_id == absorber.id)):
+        dep.famille_id = garder.id
+        if dep.enfant_id in correspondance:
+            dep.enfant_id = correspondance[dep.enfant_id]
+    for e_id in correspondance:
+        db.delete(db.get(Enfant, e_id))
+    # réponses aux annonces (une seule par famille et par publication)
+    deja = {r.publication_id for r in db.scalars(select(Reponse).where(Reponse.famille_id == garder.id))}
+    for r in db.scalars(select(Reponse).where(Reponse.famille_id == absorber.id)):
+        if r.publication_id in deja:
+            db.delete(r)
+        else:
+            r.famille_id = garder.id
+    for p in db.scalars(select(Paiement).where(Paiement.famille_id == absorber.id)):
+        p.famille_id = garder.id
+    for c in db.scalars(select(Caution).where(Caution.famille_id == absorber.id)):
+        if db.get(Caution, (garder.id, c.annee)):
+            db.delete(c)
+        else:
+            c.famille_id = garder.id
+    # demandes adressées à « quelques familles »
+    lignes = db.execute(select(demandes_familles.c.demande_id).where(demandes_familles.c.famille_id == absorber.id)).scalars().all()
+    deja_d = set(db.execute(select(demandes_familles.c.demande_id).where(demandes_familles.c.famille_id == garder.id)).scalars())
+    db.execute(demandes_familles.delete().where(demandes_familles.c.famille_id == absorber.id))
+    for did in set(lignes) - deja_d:
+        db.execute(demandes_familles.insert().values(demande_id=did, famille_id=garder.id))
+    # parents (et demandes d'arrivée en cours)
+    for u in list(absorber.parents):
+        u.famille_id = garder.id
+    for u in db.scalars(select(Utilisateur).where(Utilisateur.famille_attente_id == absorber.id)):
+        u.famille_attente_id = garder.id
+    if not garder.contact_urgence and absorber.contact_urgence:
+        garder.contact_urgence = absorber.contact_urgence
+    if garder.droit_image is None:
+        garder.droit_image = absorber.droit_image
+    elif absorber.droit_image == "refuse":
+        garder.droit_image = "refuse"  # en cas de désaccord, le refus l'emporte
+    db.flush()
+    db.expire(absorber)
+    db.delete(absorber)
+    journaliser(db, auteur, "familles fusionnées", f"{nom_absorbee} → {garder.nom} ({len(correspondance)} enfant(s) en double)")
+    prevenir_famille(db, garder, "Votre fiche famille a été réunie",
+                     f"Le bureau a réuni les fiches « {nom_absorbee} » et « {garder.nom} » qui étaient en double. "
+                     "Vos documents et vos enfants sont tous sur la fiche restante.")
+    db.flush()
+    return nom_absorbee
 
 
 # ---------------------------------------------------------------- rôles et classes

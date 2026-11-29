@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ langue or 'fr' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,10 +23,10 @@
     <div class="collapse navbar-collapse" id="menu">
       <ul class="navbar-nav me-auto mt-2 mt-xl-0">
         {% macro lien(url, texte, icone, exact=False) -%}
-          <li class="nav-item"><a class="nav-link {% if (exact and request.url.path == url) or (not exact and request.url.path.startswith(url)) %}active{% endif %}" href="{{ url }}"><i class="bi bi-{{ icone }}" aria-hidden="true"></i> {{ texte }}</a></li>
+          <li class="nav-item"><a class="nav-link {% if (exact and request.url.path == url) or (not exact and request.url.path.startswith(url)) %}active{% endif %}" href="{{ url }}"><i class="bi bi-{{ icone }}" aria-hidden="true"></i> {{ t(texte) }}</a></li>
         {%- endmacro %}
         {% if espace == "parent" %}
-          {{ lien("/parent", "Accuèlh", "house", True) }}
+          {{ lien("/parent", "Accueil", "house", True) }}
           {{ lien("/documents", "Documents", "folder2-open") }}
           {{ lien("/nouvelles", "Las novèlas", "newspaper") }}
           {{ lien("/agenda", "Agenda", "calendar3") }}
@@ -38,31 +38,31 @@
           {{ lien("/nouvelles", "Novèlas", "newspaper") }}
           {% set gestion = request.url.path.startswith("/bureau/") %}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {% if gestion %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-people" aria-hidden="true"></i> Familhas</a>
+            <a class="nav-link dropdown-toggle {% if gestion %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-people" aria-hidden="true"></i> {{ t("Familhas") }}</a>
             <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/bureau/familles">Familles</a></li>
-              <li><a class="dropdown-item" href="/bureau/inscriptions">Inscriptions à valider</a></li>
-              <li><a class="dropdown-item" href="/bureau/invitations">Invitations</a></li>
-              <li><a class="dropdown-item" href="/bureau/classes">Classes</a></li>
+              <li><a class="dropdown-item" href="/bureau/familles">{{ t("Familles") }}</a></li>
+              <li><a class="dropdown-item" href="/bureau/inscriptions">{{ t("Inscriptions à valider") }}</a></li>
+              <li><a class="dropdown-item" href="/bureau/invitations">{{ t("Invitations") }}</a></li>
+              <li><a class="dropdown-item" href="/bureau/classes">{{ t("Classes") }}</a></li>
               <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="/bureau/paiements">Paiements HelloAsso</a></li>
-              <li><a class="dropdown-item" href="/bureau/annee">Année et passage d'année</a></li>
-              <li><a class="dropdown-item" href="/bureau/export/familles.xlsx">Export Excel des familles</a></li>
+              <li><a class="dropdown-item" href="/bureau/paiements">{{ t("Paiements HelloAsso") }}</a></li>
+              <li><a class="dropdown-item" href="/bureau/annee">{{ t("Année et passage d'année") }}</a></li>
+              <li><a class="dropdown-item" href="/bureau/export/familles.xlsx">{{ t("Export Excel des familles") }}</a></li>
             </ul>
           </li>
           {% set oras = request.url.path.startswith("/heures") %}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {% if oras %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-clock-history" aria-hidden="true"></i> Oras</a>
+            <a class="nav-link dropdown-toggle {% if oras %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-clock-history" aria-hidden="true"></i> {{ t("Oras") }}</a>
             <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/heures/bureau">Heures des parents</a></li>
-              <li><a class="dropdown-item" href="/heures/gestion">Événements et validations</a></li>
-              <li><a class="dropdown-item" href="/heures/commissions">Commissions</a></li>
-              <li><a class="dropdown-item" href="/heures/cautions">Cautions</a></li>
+              <li><a class="dropdown-item" href="/heures/bureau">{{ t("Heures des parents") }}</a></li>
+              <li><a class="dropdown-item" href="/heures/gestion">{{ t("Événements et validations") }}</a></li>
+              <li><a class="dropdown-item" href="/heures/commissions">{{ t("Commissions") }}</a></li>
+              <li><a class="dropdown-item" href="/heures/cautions">{{ t("Cautions") }}</a></li>
               <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="/heures/reglages">Réglages de l'année</a></li>
-              <li><a class="dropdown-item" href="/heures/bilan">Bilan pour l'AG</a></li>
-              <li><a class="dropdown-item" href="/heures/export.xlsx">Export Excel des heures</a></li>
-              <li><a class="dropdown-item" href="/heures">Mes heures</a></li>
+              <li><a class="dropdown-item" href="/heures/reglages">{{ t("Réglages de l'année") }}</a></li>
+              <li><a class="dropdown-item" href="/heures/bilan">{{ t("Bilan pour l'AG") }}</a></li>
+              <li><a class="dropdown-item" href="/heures/export.xlsx">{{ t("Export Excel des heures") }}</a></li>
+              <li><a class="dropdown-item" href="/heures">{{ t("Mes heures") }}</a></li>
             </ul>
           </li>
           {{ lien("/equipe", "Équipe", "person-badge") }}
@@ -71,12 +71,14 @@
           {{ lien("/documents", "Documents", "folder2-open") }}
           {{ lien("/nouvelles", "Novèlas", "newspaper") }}
           {{ lien("/agenda", "Agenda", "calendar3") }}
+          {{ lien("/sortie", "Sortie", "signpost-split") }}
           {{ lien("/equipe", "Équipe", "person-badge") }}
         {% elif espace == "enseignant" %}
           {{ lien("/enseignant", "Escolans", "backpack") }}
           {{ lien("/documents", "Documents", "folder2-open") }}
           {{ lien("/nouvelles", "Novèlas", "newspaper") }}
           {{ lien("/agenda", "Agenda", "calendar3") }}
+          {{ lien("/sortie", "Sortie", "signpost-split") }}
         {% endif %}
       </ul>
       <div class="d-flex flex-wrap flex-xl-nowrap align-items-center gap-2 py-2 py-xl-0">
@@ -85,15 +87,16 @@
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <label class="visually-hidden" for="choix-espace">Espace</label>
           <select id="choix-espace" name="espace" class="form-select form-select-sm" data-envoi-auto>
-            {% for e in moi.espaces %}<option value="{{ e }}" {% if e == espace %}selected{% endif %}>Espace {{ NOMS_ROLES[e]|lower }}</option>{% endfor %}
+            {% for e in moi.espaces %}<option value="{{ e }}" {% if e == espace %}selected{% endif %}>{{ t("Espace") }} {{ t(NOMS_ROLES[e])|lower }}</option>{% endfor %}
           </select>
         </form>
         {% endif %}
-        <a class="btn btn-sm btn-outline-secondary cloche" href="/notifications" aria-label="Notifications{% if nb_notifs %} : {{ nb_notifs }} nouvelle(s){% endif %}"><i class="bi bi-bell" aria-hidden="true"></i>{% if nb_notifs %}<span class="compteur">{{ nb_notifs if nb_notifs < 100 else "99+" }}</span>{% endif %}</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/aide" title="{{ t('Aide') }}"><i class="bi bi-question-lg" aria-hidden="true"></i><span class="visually-hidden">{{ t("Aide") }}</span></a>
+        <a class="btn btn-sm btn-outline-secondary cloche" href="/notifications" aria-label="{{ t('Notifications') }}{% if nb_notifs %} : {{ nb_notifs }} nouvelle(s){% endif %}"><i class="bi bi-bell" aria-hidden="true"></i>{% if nb_notifs %}<span class="compteur">{{ nb_notifs if nb_notifs < 100 else "99+" }}</span>{% endif %}</a>
         <a class="btn btn-sm btn-outline-secondary" href="/compte"><i class="bi bi-person-circle" aria-hidden="true"></i> {{ moi.prenom }}</a>
         <form method="post" action="/deconnexion">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn btn-sm btn-link text-body-secondary" type="submit" title="Se déconnecter"><i class="bi bi-box-arrow-right d-none d-xl-inline" aria-hidden="true"></i><span class="d-xl-none">Se déconnecter</span><span class="visually-hidden d-none d-xl-inline">Se déconnecter</span></button>
+          <button class="btn btn-sm btn-link text-body-secondary" type="submit" title="{{ t('Se déconnecter') }}"><i class="bi bi-box-arrow-right d-none d-xl-inline" aria-hidden="true"></i><span class="d-xl-none">{{ t("Se déconnecter") }}</span><span class="visually-hidden d-none d-xl-inline">{{ t("Se déconnecter") }}</span></button>
         </form>
       </div>
     </div>
@@ -104,8 +107,9 @@
   {% include "partials/message.html" %}
   {% block contenu %}{% endblock %}
 </main>
-<footer class="pied">Calandreta Dau Chivalet · <a href="/confidentialite">Vos données</a> · version {{ version }}</footer>
+<footer class="pied">Calandreta Dau Chivalet · <a href="/confidentialite">{{ t("Vos données") }}</a> · version {{ version }}</footer>
 <script src="/static/vendor/bootstrap.bundle.min.js"></script>
 <script src="/static/js/appli.js?v={{ version }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

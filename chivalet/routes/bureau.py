@@ -112,8 +112,10 @@ def fiche_famille(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -
     from ..annees import annee_courante
 
     docs = [(d, doc.lignes(db, d, [f])) for d in doc.demandes_de_la_famille(db, f, annee_courante(db))]
+    autres = db.scalars(select(Famille).where(Famille.id != f.id).order_by(Famille.nom)).all()
+    suggerees = {d.famille_id for ds in doublons.values() for d in ds}
     return page(request, ctx, "bureau/famille.html", famille=f, attente=attente, invitations=invitations,
-                doublons=doublons, classes=_classes(ctx), docs=docs)
+                doublons=doublons, classes=_classes(ctx), docs=docs, autres=autres, suggerees=suggerees)
 
 
 @routeur.post("/familles/{fid}")
@@ -237,6 +239,23 @@ async def supprimer_famille(fid: int, request: Request, ctx: Contexte = Depends(
         ctx.db.rollback()
         return rediriger(f"/bureau/familles/{fid}", str(e), "erreur")
     return rediriger("/bureau/familles", f"Famille supprimée ({sup} compte(s) supprimé(s), {gardes} compte(s) de l'équipe gardé(s)).")
+
+
+@routeur.post("/familles/{fid}/fusionner")
+async def fusionner(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
+    """Doublon : la fiche ouverte (fid) est gardée, l'autre y est réunie puis supprimée."""
+    f = await formulaire(request, ctx)
+    garder = _famille(ctx, fid)
+    autre = ctx.db.get(Famille, entier(f, "autre") or 0)
+    if autre is None:
+        return rediriger(f"/bureau/familles/{fid}", "Choisissez la famille en double.", "erreur")
+    try:
+        nom = services.fusionner_familles(ctx.db, ctx.utilisateur, garder, autre, texte(f, "confirmation", 120))
+        ctx.db.commit()
+    except Refus as e:
+        ctx.db.rollback()
+        return rediriger(f"/bureau/familles/{fid}", str(e), "erreur")
+    return rediriger(f"/bureau/familles/{fid}", f"Fiches réunies : « {nom} » fait maintenant partie de cette famille.")
 
 
 # ---------------------------------------------------------------- inscriptions à valider

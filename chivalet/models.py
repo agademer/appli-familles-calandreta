@@ -87,7 +87,8 @@ class Utilisateur(Base):
     mot_de_passe: Mapped[str] = mapped_column(String(255))
     telephone: Mapped[str] = mapped_column(String(30), default="")
     fonction: Mapped[str] = mapped_column(String(80), default="")  # ex. « présidente », « trésorier »
-    notifications: Mapped[str] = mapped_column(String(12), default="mail")  # mail / telephone / les_deux
+    notifications: Mapped[str] = mapped_column(String(12), default="mail")  # mail / telephone / les_deux / appli (cloche seule)
+    langue: Mapped[str] = mapped_column(String(2), default="fr", server_default="fr")  # fr / oc
     actif: Mapped[bool] = mapped_column(Boolean, default=True)
     famille_id: Mapped[int | None] = mapped_column(ForeignKey("familles.id", ondelete="SET NULL"), nullable=True, index=True)
     # Compte qui attend l'accord d'un parent pour rejoindre une famille déjà inscrite
@@ -663,3 +664,32 @@ __all__ = [
     "TentativeConnexion",
     "Utilisateur",
 ]
+
+
+# ---------------------------------------------------------------- livrable 6 : notifications sur le téléphone
+
+class AbonnementPush(Base):
+    """Un téléphone (ou un ordinateur) qui accepte les notifications de l'appli."""
+
+    __tablename__ = "abonnements_push"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    utilisateur_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(120))
+    auth: Mapped[str] = mapped_column(String(40))
+    appareil: Mapped[str] = mapped_column(String(120), default="")
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=maintenant)
+
+
+class EnvoiPush(Base):
+    """File d'attente des notifications à envoyer sur les téléphones (gardée 30 jours)."""
+
+    __tablename__ = "envois_push"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    utilisateur_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True)
+    titre: Mapped[str] = mapped_column(String(200))
+    texte: Mapped[str] = mapped_column(String(300), default="")
+    lien: Mapped[str] = mapped_column(String(300), default="")
+    statut: Mapped[str] = mapped_column(String(12), default="a_envoyer", index=True)
+    essais: Mapped[int] = mapped_column(Integer, default=0)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=maintenant)

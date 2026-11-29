@@ -13,7 +13,7 @@ n'importe quel environnement Python (Windows, Mac, Linux). Pas de Docker.
 | **3. Documents** | Demandes (par famille ou par enfant, modèle à remplir, validation ou non, données de santé), dépôt depuis le téléphone (photos réduites et redressées), statuts, suivi familles × demandes, relances, rappels automatiques, « Tout imprimer » (PDF), « Tous les fichiers » (ZIP), archive papier ; fiches de santé visibles seulement de l'enseignant de la classe et de la direction | **Livré le 27 nov. 2026** (v1.2.0) |
 | **4. Paiements et année** | HelloAsso (paiements reconnus, à rattacher, saisie à la main), organisation par année scolaire, passage d'année, exports Excel et PDF, suppression des fiches de santé en fin d'année | **Livré le 27 nov. 2026** (v1.3.0) |
 | **5. Heures associatives** | Commissions, événements et tâches, inscriptions, porteurs de projet et responsables, validation, caution, cession des heures, relances (2 par an), bilan pour l'AG, contacter le porteur, écrire aux inscrits — **en convergence avec l'outil heures-asso** (voir plus bas) | **Livré le 27 nov. 2026** (v1.4.0) |
-| 6. Finitions | Mode sortie hors connexion (enseignant), notifications sur le téléphone, interface occitan-français, rattachement par l'enfant (voie de secours), fusion des doublons, mémo par rôle, relecture de sécurité extérieure | À faire |
+| **6. Finitions** | Mode sortie hors connexion (enseignant), notifications sur le téléphone, interface occitan-français, rattachement par l'enfant (voie de secours), fusion des doublons, mémo par rôle, relecture de sécurité extérieure | **Livré le 27 nov. 2026** (v1.5.0) ; restent la relecture extérieure et la relecture des traductions |
 
 ## Reprise de la version PocketBase
 
@@ -68,3 +68,18 @@ propres heures. **Reprise des données** : commande `importer-heures` (dossier `
   responsables (tâches, présents, validation, écrire aux inscrits), menu Oras du bureau (tableau des parents, fiche,
   forfaits et ajustements, commissions, cautions, réglages de l'année, bilan AG imprimable sans noms, export Excel),
   rappel la veille, relances du 1er février et du 1er mai, commande `importer-heures`. 74 tests.
+- 27 nov. 2026 : livrable 6 (finitions), v1.5.0 : mode sortie (liste de classe avec autorisations, parents, urgence,
+  droit à l'image, présents ; copie du jour sur le téléphone, lisible sans réseau, effacée le lendemain et à la
+  déconnexion ; aucune donnée de santé), notifications sur le téléphone (Web Push chiffré, clé VAPID propre à l'appli,
+  choix mail / téléphone / les deux / cloche, mail de secours sans téléphone activé, envoi limité aux services des
+  navigateurs), rattachement du deuxième parent par l'enfant (sans dévoiler si l'enfant existe ; 3 essais par jour),
+  fusion de deux fiches famille, interface en occitan (première version, à faire relire), mémo par rôle, fiche pour la
+  relecture de sécurité extérieure (`relecture-securite.md`). 86 tests.
+
+## Ce qu'il reste avant d'ouvrir aux familles
+
+1. Relecture de sécurité par un développeur extérieur (fiche `relecture-securite.md`).
+2. Relecture des traductions occitanes par l'équipe de la Calandreta (`chivalet/langues.py`).
+3. Mise en ligne sur Alwaysdata (`mise-en-ligne-alwaysdata.md`), puis essai des notifications sur un vrai téléphone
+   (Android et iPhone) et d'un paiement HelloAsso à 1 €.
+4. Reprise des données de heures-asso (`importer-heures`) après l'invitation des parents.

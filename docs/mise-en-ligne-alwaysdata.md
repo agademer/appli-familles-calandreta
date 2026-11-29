@@ -22,13 +22,13 @@ Administration Alwaysdata, **Environnement → Python** : choisir une version r�
 
 ## 3. Déposer le code
 
-Envoyer le zip `appli-chivalet-1.4.0.zip` sur le compte (onglet Fichiers de l'administration, ou SFTP), puis dans un
+Envoyer le zip `appli-chivalet-1.5.0.zip` sur le compte (onglet Fichiers de l'administration, ou SFTP), puis dans un
 terminal SSH (administration → Accès distant → SSH, ou `ssh <compte>@ssh-<compte>.alwaysdata.net`) :
 
 ```
 cd ~
-unzip appli-chivalet-1.4.0.zip            # crée le dossier appli-chivalet-1.4.0
-mv appli-chivalet-1.4.0 chivalet
+unzip appli-chivalet-1.5.0.zip            # crée le dossier appli-chivalet-1.5.0
+mv appli-chivalet-1.5.0 chivalet
 cd chivalet
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip
@@ -88,6 +88,10 @@ python -m chivalet importer-heures ~/heures-asso/seeds
 ```
 
 L'appli affiche ce qui a été repris et les mails sans compte. On peut relancer la commande : rien n'est doublé.
+
+**Notifications sur le téléphone** : rien à régler. Elles ne marchent qu'en https (l'adresse publique doit commencer
+par `https://`). La clé de l'appli est créée toute seule dans `donnees/vapid-prive.pem` : elle est dans les
+sauvegardes ; si elle est perdue, chacun devra réactiver les notifications sur son téléphone.
 
 ## 7. Sauvegardes
 

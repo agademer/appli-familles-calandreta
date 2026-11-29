@@ -21,6 +21,6 @@
   {% for nom, jour, hh, n in bilan.par_evenement %}<tr><td>{{ jour|date_fr }}</td><td>{{ nom }}</td><td class="text-end">{{ h(hh) }}</td><td class="text-end">{{ n }}</td></tr>{% else %}<tr><td colspan="4" class="doux">—</td></tr>{% endfor %}</table></div>
 {% if bilan.taches_en_manque %}
 <div class="card mt-3"><div class="card-header">Tâches où il a manqué du monde</div><table class="table mb-0">
-  {% for ev, t, n, p in bilan.taches_en_manque %}<tr><td>{{ ev }}</td><td>{{ t }}</td><td class="text-end">{{ n }} / {{ p }}</td></tr>{% endfor %}</table></div>
+  {% for ev, ta, n, p in bilan.taches_en_manque %}<tr><td>{{ ev }}</td><td>{{ ta }}</td><td class="text-end">{{ n }} / {{ p }}</td></tr>{% endfor %}</table></div>
 {% endif %}
 {% endblock %}

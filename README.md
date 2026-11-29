@@ -1,4 +1,4 @@
-# Appli Chivalet – version Python (livrables 1 à 5)
+# Appli Chivalet – version Python (livrables 1 à 6)
 
 L'appli des familles de la Calandreta Dau Chivalet, réécrite en Python (FastAPI, Jinja2 + Bootstrap, SQLAlchemy + SQLite).
 Elle reprend le cahier des charges de la version PocketBase. Elle contient le **socle** (livrable 1 : comptes, familles,
@@ -45,7 +45,7 @@ python -m venv .venv
 
 Autres commandes : `python -m chivalet --help` (sauvegarder, verifier, creer-compte, donnees-exemple…).
 Le dossier de données est `donnees/` à côté de l'appli, ou celui indiqué par la variable `CHIVALET_DONNEES`.
-On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.4.0.zip`, puis commande `chivalet`.
+On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.5.0.zip`, puis commande `chivalet`.
 
 ## Ce que fait ce livrable
 
@@ -133,6 +133,24 @@ relances, bilan pour l'AG).
 - **Reprise de heures-asso** : `python -m chivalet importer-heures chemin/vers/seeds` (ou le fichier `.db` de
   heures-asso). Commissions, années, événements, responsables et heures sont repris ; les personnes sont reconnues par
   leur mail (celles sans compte sont listées : invitez-les puis relancez, rien n'est doublé).
+
+## Livrable 6 : finitions
+
+- **Mode sortie** (enseignants, direction : menu « Sortie ») : la liste de la classe avec l'autorisation de sortie de
+  chaque élève, les téléphones des parents, le contact d'urgence et le droit à l'image ; présents à cocher.
+  « Garder sur le téléphone » : la liste reste lisible **sans réseau** toute la journée. Aucune donnée de santé.
+  La copie s'efface le lendemain et à la déconnexion.
+- **Notifications sur le téléphone** : Mon compte → « Activer sur ce téléphone » ; chacun choisit mail, téléphone,
+  les deux, ou seulement la cloche. Sans téléphone activé, le mail part quand même. Sur iPhone, il faut d'abord
+  ajouter l'appli à l'écran d'accueil. Fonctionne seulement en https (donc sur le vrai serveur).
+- **Rattachement par l'enfant** (voie de secours du deuxième parent) : à l'inscription, « L'autre parent a déjà
+  inscrit nos enfants » + prénom et date de naissance d'un enfant ; un parent de la famille confirme. Si rien ne
+  correspond, le bureau est prévenu (sans que la personne le sache, pour ne rien dévoiler).
+- **Doublons** : fiche famille → « Réunir une fiche en double avec celle-ci » (bureau).
+- **Occitan** : Mon compte → Langue, ou le lien en bas de la page de connexion. Première version : menu, statuts,
+  accueil des parents, connexion, compte, heures. **Traductions à faire relire** (fichier `chivalet/langues.py`).
+- **Mémo par rôle** : bouton « ? » en haut de chaque page (imprimable).
+- **Relecture de sécurité extérieure** : fiche pour le relecteur dans `docs/relecture-securite.md`.
 
 ## Sécurité, en bref
 

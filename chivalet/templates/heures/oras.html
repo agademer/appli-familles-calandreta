@@ -3,9 +3,9 @@
 {% block titre %}Oras{% endblock %}
 {% block contenu %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <h1 class="mb-0 flex-grow-1">Oras <span class="doux fs-5">· heures associatives {{ annee }}</span></h1>
-  {% if gestion %}<a class="btn btn-outline-primary btn-sm" href="/heures/gestion"><i class="bi bi-kanban" aria-hidden="true"></i> Mes événements et validations</a>{% endif %}
-  {% if b %}<a class="btn btn-primary btn-sm" href="/heures/declarer"><i class="bi bi-plus-lg" aria-hidden="true"></i> Déclarer des heures</a>{% endif %}
+  <h1 class="mb-0 flex-grow-1">Oras <span class="doux fs-5">· {{ t("heures associatives") }} {{ annee }}</span></h1>
+  {% if gestion %}<a class="btn btn-outline-primary btn-sm" href="/heures/gestion"><i class="bi bi-kanban" aria-hidden="true"></i> {{ t("Mes événements et validations") }}</a>{% endif %}
+  {% if b %}<a class="btn btn-primary btn-sm" href="/heures/declarer"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ t("Déclarer des heures") }}</a>{% endif %}
 </div>
 
 {% if b %}
@@ -14,9 +14,9 @@
   <p class="mb-1"><strong>Vous êtes au forfait cette année</strong>{% if b.motif %} ({{ b.motif }}){% endif %} : rien à faire de plus. Merci !</p>
   {% else %}
   <div class="d-flex flex-wrap align-items-baseline gap-3 mb-2">
-    <span class="chiffre">{{ h(b.validees) }}</span><span class="doux">validées sur {{ h(b.dues) }}</span>
+    <span class="chiffre">{{ h(b.validees) }}</span><span class="doux">{{ t("validées sur") }} {{ h(b.dues) }}</span>
     {% if b.attente %}<span class="pastille p-recu">+ {{ h(b.attente) }} en attente</span>{% endif %}
-    <span class="ms-auto">{% if b.a_jour %}<span class="pastille p-valide">À jour, merci !</span>{% else %}<span class="doux">Il reste {{ h(b.reste) }}</span>{% endif %}</span>
+    <span class="ms-auto">{% if b.a_jour %}<span class="pastille p-valide">{{ t("À jour, merci !") }}</span>{% else %}<span class="doux">{{ t("Il reste") }} {{ h(b.reste) }}</span>{% endif %}</span>
   </div>
   {{ jauge(b) }}
   {% endif %}
@@ -30,7 +30,7 @@
 </div></div>
 {% endif %}
 
-<h2 class="h4 mt-4">À venir</h2>
+<h2 class="h4 mt-4">{{ t("À venir") }}</h2>
 {% for ev in a_venir %}
 <a class="tuile mb-2" href="/heures/evenements/{{ ev.id }}"><div class="card"><div class="card-body py-3 d-flex gap-3">
   <div class="jour-agenda"><div class="fw-bold">{{ ev.date.day }}</div><div class="petit">{{ mois_court(ev.date) }}</div></div>
@@ -38,9 +38,9 @@
     <strong>{{ ev.nom }}</strong>{% if ev.grand_evenement %} <span class="pastille p-info">grand événement</span>{% endif %}
     <div class="petit doux">{{ ev.categorie or "Sans catégorie" }}{% if ev.commission %} · {{ ev.commission.nom }}{% endif %}</div>
     {% set libres = namespace(n=0, illimite=False, moi=False) %}
-    {% for t in ev.taches %}{% if t.places %}{% set libres.n = libres.n + [t.places - t.inscriptions|length, 0]|max %}{% else %}{% set libres.illimite = True %}{% endif %}{% if t.id in mes_inscriptions %}{% set libres.moi = True %}{% endif %}{% endfor %}
+    {% for ta in ev.taches %}{% if ta.places %}{% set libres.n = libres.n + [ta.places - ta.inscriptions|length, 0]|max %}{% else %}{% set libres.illimite = True %}{% endif %}{% if ta.id in mes_inscriptions %}{% set libres.moi = True %}{% endif %}{% endfor %}
     <div class="petit mt-1">
-      {% if libres.moi %}<span class="pastille p-valide">Vous êtes inscrit</span> {% endif %}
+      {% if libres.moi %}<span class="pastille p-valide">{{ t("Vous êtes inscrit") }}</span> {% endif %}
       {% if ev.taches %}{{ ev.taches|length }} tâche(s){% if libres.illimite %} · places libres{% elif libres.n %} · {{ libres.n }} place(s) libre(s){% else %} · complet{% endif %}{% else %}<span class="doux">Tâches bientôt en ligne</span>{% endif %}
     </div>
   </div>
@@ -50,7 +50,7 @@
 {% endfor %}
 
 {% if b %}
-<h2 class="h4 mt-4" id="mes-heures">Mes heures</h2>
+<h2 class="h4 mt-4" id="mes-heures">{{ t("Mes heures") }}</h2>
 <div class="card"><div class="list-group list-group-flush">
 {% for d in b.declarations %}
   <div class="list-group-item">
@@ -65,8 +65,8 @@
     {% if d.statut == 'refuse' and d.motif %}<div class="petit mt-1 text-danger">Motif : {{ d.motif }}</div>{% endif %}
     {% if d.declare_par_id == moi.id and d.statut != 'valide' %}
     <div class="mt-2 d-flex gap-2">
-      <a class="btn btn-sm btn-outline-secondary" href="/heures/declarer?modifier={{ d.id }}">{{ "Corriger et renvoyer" if d.statut == 'refuse' else "Modifier" }}</a>
-      <form method="post" action="/heures/declarations/{{ d.id }}/supprimer"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sm btn-link text-danger" data-confirmer="Supprimer cette déclaration ?">Supprimer</button></form>
+      <a class="btn btn-sm btn-outline-secondary" href="/heures/declarer?modifier={{ d.id }}">{{ t("Corriger et renvoyer") if d.statut == 'refuse' else t("Modifier") }}</a>
+      <form method="post" action="/heures/declarations/{{ d.id }}/supprimer"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sm btn-link text-danger" data-confirmer="Supprimer cette déclaration ?">{{ t("Supprimer") }}</button></form>
     </div>
     {% endif %}
   </div>
@@ -76,7 +76,7 @@
 </div></div>
 {% endif %}
 
-<h2 class="h4 mt-4" id="commissions">Les commissions</h2>
+<h2 class="h4 mt-4" id="commissions">{{ t("Les commissions") }}</h2>
 <p class="petit doux">Rejoignez une commission pour y travailler toute l'année{% if r.compter_commissions %} : le travail en commission compte dans vos heures{% endif %}.</p>
 <div class="row g-2">
 {% for c in commissions %}
@@ -87,9 +87,9 @@
     {% if b %}
     <div class="d-flex flex-wrap gap-2">
       <form method="post" action="/heures/commissions/{{ c.id }}/rejoindre"><input type="hidden" name="csrf" value="{{ csrf }}">
-        {% if c.id in membre %}<button class="btn btn-sm btn-outline-secondary" name="action" value="quitter">Quitter</button>{% else %}<button class="btn btn-sm btn-outline-primary" name="action" value="rejoindre">Rejoindre</button>{% endif %}</form>
+        {% if c.id in membre %}<button class="btn btn-sm btn-outline-secondary" name="action" value="quitter">{{ t("Quitter") }}</button>{% else %}<button class="btn btn-sm btn-outline-primary" name="action" value="rejoindre">{{ t("Rejoindre") }}</button>{% endif %}</form>
       {% if c.responsables %}
-      <details class="petit"><summary class="btn btn-sm btn-link p-0">Poser une question</summary>
+      <details class="petit"><summary class="btn btn-sm btn-link p-0">{{ t("Poser une question") }}</summary>
         <form method="post" action="/heures/contacter" class="mt-2"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="cible" value="commission"><input type="hidden" name="id" value="{{ c.id }}">
           <label class="visually-hidden" for="q{{ c.id }}">Votre question</label>
           <textarea class="form-control form-control-sm mb-2" id="q{{ c.id }}" name="texte" rows="2" maxlength="1000" required></textarea>

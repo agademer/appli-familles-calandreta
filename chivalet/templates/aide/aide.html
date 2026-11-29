@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titre %}{{ t("Aide") }}{% endblock %}
+{% macro memo(id, titre, icone) %}
+<div class="card mb-3" id="{{ id }}"><div class="card-body">
+  <h2 class="h4"><i class="bi bi-{{ icone }}" aria-hidden="true"></i> {{ titre }}</h2>
+  {{ caller() }}
+</div></div>
+{% endmacro %}
+{% block contenu %}
+<h1 class="mb-1">Mémo</h1>
+<p class="doux">L'essentiel de ce que vous pouvez faire dans l'appli{% if roles|length > 1 %}, pour chacun de vos rôles{% endif %}. À imprimer si besoin.</p>
+<div class="d-flex gap-2 mb-3 no-print"><button class="btn btn-sm btn-outline-secondary" type="button" data-imprimer><i class="bi bi-printer" aria-hidden="true"></i> Imprimer</button></div>
+
+{% for r in roles %}
+{% if r == "parent" %}
+{% call memo("parent", "Parent", "house") %}
+<ul class="mb-0">
+  <li><strong>Accuèlh</strong> : ce qu'il reste à faire (documents à déposer, paiements, annonces à confirmer) et ce qui arrive bientôt.</li>
+  <li><strong>Documents</strong> : touchez un document, puis « Déposer ». Une photo prise avec le téléphone suffit (elle est redressée et allégée) ; un PDF aussi. Si le document est « À refaire », le motif est indiqué.</li>
+  <li><strong>Paiements</strong> : « Payer sur HelloAsso » ; payez avec le mail de votre compte, le paiement est reconnu tout seul.</li>
+  <li><strong>Las novèlas et Agenda</strong> : annonces de l'école et de la classe, photos (selon le droit à l'image de chaque famille), « J'ai lu » ou « Je participe ».</li>
+  <li><strong>Oras</strong> : vos heures associatives. Inscrivez-vous à une tâche avant l'événement, déclarez vos heures après. Vous pouvez donner des heures à un autre parent.</li>
+  <li><strong>Ma famille</strong> : enfants, contact d'urgence, droit à l'image ; « Inviter l'autre parent » (il aura les mêmes droits que vous). Si quelqu'un demande à rejoindre votre famille, c'est à vous d'accepter ou de refuser.</li>
+  <li><strong>Mon compte</strong> : téléphone, mot de passe, langue, et comment être prévenu (mail, notifications sur le téléphone, les deux).</li>
+</ul>
+{% endcall %}
+{% elif r == "bureau" %}
+{% call memo("bureau", "Bureau", "speedometer2") %}
+<ul class="mb-0">
+  <li><strong>Tableau de bord</strong> : inscriptions à valider, demandes sans réponse, documents à vérifier, paiements à rattacher.</li>
+  <li><strong>Familhas</strong> : inviter les familles (une adresse par ligne), choisir la classe des enfants inscrits, fiche famille (rôles, retrait d'un compte, <em>réunir deux fiches en double</em>, suppression).</li>
+  <li><strong>Documents</strong> : « Demander un document » (école, classe, quelques familles ; par famille ou par enfant ; avec ou sans vérification ; rappel automatique). Suivi, relances, « Tout imprimer », « Tous les fichiers ». Vous ne pouvez <em>pas</em> ouvrir les fiches de santé.</li>
+  <li><strong>Paiements</strong> : « Demander un paiement » avec le lien du formulaire HelloAsso ; chèques et espèces : « Marquer comme payée » ; « Paiements à rattacher » quand le mail du payeur n'est pas reconnu.</li>
+  <li><strong>Oras</strong> : tableau des heures de tous les parents, forfaits, heures ajoutées à la main, commissions et responsables, cautions, réglages de l'année, bilan pour l'AG (sans noms), export Excel.</li>
+  <li><strong>Année</strong> : en fin d'année, Familhas → « Année et passage d'année » (imprimez d'abord les fiches de santé : elles sont supprimées).</li>
+  <li><strong>Équipe</strong> : inviter un enseignant (la direction valide), donner ou retirer un rôle. Personne ne change ses propres rôles.</li>
+</ul>
+{% endcall %}
+{% elif r == "direction" %}
+{% call memo("direction", "Direction", "shield-check") %}
+<ul class="mb-0">
+  <li><strong>Direction</strong> : valider les comptes enseignants et leurs classes (rien ne s'ouvre sans vous).</li>
+  <li><strong>Documents</strong> : vous voyez, ouvrez et validez les fiches de santé de toutes les classes ; chaque ouverture est notée dans le journal.</li>
+  <li><strong>Publier</strong> pour l'école ou une classe ; <strong>Sortie</strong> : la liste d'une classe pour une sortie (voir ci-dessous).</li>
+  <li>Vous ne voyez pas les paiements.</li>
+</ul>
+{% endcall %}
+{% elif r == "enseignant" %}
+{% call memo("enseignant", "Regent·a (enseignant)", "backpack") %}
+<ul class="mb-0">
+  <li><strong>Escolans</strong> : les élèves de vos classes, leurs parents, le contact d'urgence et le droit à l'image.</li>
+  <li><strong>Publier</strong> une annonce ou des nouvelles de la classe avec photos : l'appli vous rappelle quelles familles refusent les photos.</li>
+  <li><strong>Documents</strong> : demander un document à votre classe (ex. autorisation de sortie), valider ou faire refaire ; fiches de santé de vos élèves seulement.</li>
+  <li><strong>Sortie</strong> : choisissez la classe et l'autorisation ; « Garder sur le téléphone » pour l'avoir <em>sans réseau</em> toute la journée (présents à cocher, téléphones des parents, contact d'urgence ; pas de données de santé). La copie s'efface le lendemain et à la déconnexion.</li>
+</ul>
+{% endcall %}
+{% endif %}
+{% endfor %}
+{% if gestion_heures %}
+{% call memo("heures", "Porteur de projet ou responsable de commission", "kanban") %}
+<ul class="mb-0">
+  <li><strong>Oras → Mes événements et validations</strong> : créer un événement (responsables, dans leur commission), ajouter les tâches (horaires, nombre de places).</li>
+  <li>Après l'événement : cocher les présents (leurs heures sont validées d'un coup), ou valider / refuser avec un motif les heures déclarées.</li>
+  <li>Personne ne valide ses propres heures : les vôtres vont à un autre responsable ou au bureau.</li>
+  <li>« Écrire aux inscrits » ou aux membres de la commission (5 messages groupés par jour) ; les parents peuvent vous poser une question (vous recevez leur mail pour répondre).</li>
+</ul>
+{% endcall %}
+{% endif %}
+<p class="petit doux">Une question, un souci ? Écrivez au bureau{% if contact %} : <a href="mailto:{{ contact }}">{{ contact }}</a>{% endif %}.</p>
+{% endblock %}

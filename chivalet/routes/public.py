@@ -87,6 +87,8 @@ async def deconnexion(request: Request, ctx: Contexte = Depends(connecte)) -> Re
     await formulaire(request, ctx)
     r = rediriger("/connexion", "Vous êtes déconnecté.", "info")
     fermer_session(ctx.db, request, r)
+    # efface aussi ce que le navigateur garde (copie du mode sortie, travailleur hors connexion)
+    r.headers["Clear-Site-Data"] = '"storage"'
     return r
 
 
@@ -98,6 +100,40 @@ def attente(request: Request, ctx: Contexte = Depends(connecte)) -> Response:
     u = ctx.utilisateur
     enseignant = db.get(services.DemandeEnseignant, u.id) is not None if u else False
     return page(request, ctx, "public/attente.html", enseignant=enseignant)
+
+
+@routeur.get("/langue/{code}")
+def changer_langue(code: str, request: Request) -> Response:
+    """Lien « Français · Occitan » des pages sans connexion (cookie, rien n'est enregistré sur le serveur)."""
+    retour = request.query_params.get("retour", "/connexion")
+    if not retour.startswith("/") or retour.startswith(("//", "/\\")):
+        retour = "/connexion"
+    r = rediriger(retour)
+    if code in ("fr", "oc"):
+        r.set_cookie("langue", code, max_age=365 * 86400, samesite="lax", httponly=True)
+    return r
+
+
+def _date_ou_rien(v: str):
+    from datetime import date
+
+    try:
+        return date.fromisoformat(v) if v else None
+    except ValueError:
+        return None
+
+
+@routeur.post("/attente/rattachement")
+async def rattachement(request: Request, ctx: Contexte = Depends(connecte)) -> Response:
+    """Compte sans famille : rejoindre la famille de son enfant (un parent de la famille confirme)."""
+    f = await formulaire(request, ctx)
+    try:
+        services.demander_rattachement(ctx.db, ctx.utilisateur, texte(f, "prenom", 80), _date_ou_rien(texte(f, "naissance", 10)))
+        ctx.db.commit()
+    except Refus as e:
+        ctx.db.rollback()
+        return rediriger("/attente", str(e), "erreur")
+    return rediriger("/attente", "Demande transmise : un parent de la famille ou le bureau va la confirmer.")
 
 
 # ---------------------------------------------------------------- invitation et inscription
@@ -130,10 +166,13 @@ async def inscription(code: str, request: Request, ctx: Contexte = Depends(conte
             raise Refus("Les deux mots de passe ne sont pas identiques.")
         if not f.get("rgpd"):
             raise Refus("Cochez la case pour indiquer que vous avez lu l'information sur vos données.")
+        rattachement = None
+        if inv.type == "famille" and texte(f, "deja_inscrit", 3) == "oui":
+            rattachement = (texte(f, "rattache_prenom", 80), _date_ou_rien(texte(f, "rattache_naissance", 10)))
         enfants = services.lire_enfants(liste(f, "enfant_prenom[]"), liste(f, "enfant_niveau[]"),
-                                        liste(f, "enfant_naissance[]")) if declarer else []
+                                        liste(f, "enfant_naissance[]")) if declarer and rattachement is None else []
         u, etat = services.inscrire(db, inv, texte(f, "nom", 120), mdp, texte(f, "telephone", 30),
-                                    texte(f, "nom_famille", 120), enfants)
+                                    texte(f, "nom_famille", 120), enfants, rattachement)
         db.commit()
     except Refus as e:
         db.rollback()
@@ -145,7 +184,10 @@ async def inscription(code: str, request: Request, ctx: Contexte = Depends(conte
         "": "Bienvenue ! Votre compte est créé.",
         "famille": "Votre compte est créé. Un parent de la famille doit maintenant accepter votre arrivée.",
         "direction": "Votre compte est créé. La direction doit maintenant valider votre accès.",
+        "rattachement": "Votre compte est créé. Votre demande est transmise : un parent de la famille ou le bureau va la confirmer.",
     }
+    if etat == "famille" and inv.type == "famille":
+        etat = "rattachement"  # même message, que l'enfant ait été trouvé ou non
     r = rediriger("/", textes[etat])
     ouvrir_session(db, request, r, u)
     return r

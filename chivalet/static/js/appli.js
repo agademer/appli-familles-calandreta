@@ -73,6 +73,36 @@
     if (z) z.hidden = ev.target.value !== "evenement";
   });
 
+  // Mode sortie : la copie du téléphone ne vit qu'une journée, et disparaît à la déconnexion
+  (function () {
+    try {
+      var c = JSON.parse(localStorage.getItem("chivalet_sortie") || "null");
+      var d = new Date(), j = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      if (c && c.jour !== j) localStorage.removeItem("chivalet_sortie");
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf("chivalet_presents_") === 0 && k.slice(-10) !== j) localStorage.removeItem(k); });
+    } catch (e) { /* stockage indisponible */ }
+  })();
+  document.addEventListener("submit", function (ev) {
+    if (ev.target.getAttribute("action") !== "/deconnexion") return;
+    try {
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf("chivalet_") === 0) localStorage.removeItem(k); });
+    } catch (e) { /* rien */ }
+  });
+
+  // Inscription : créer sa famille ou rejoindre celle de son enfant (les champs cachés sont désactivés)
+  function majDejaInscrit() {
+    var choix = document.querySelector("[data-deja-inscrit]:checked");
+    if (!choix) return;
+    document.querySelectorAll("[data-zone-deja]").forEach(function (z) {
+      var visible = z.dataset.zoneDeja === choix.value;
+      z.hidden = !visible;
+      z.querySelectorAll("input, select, textarea, button").forEach(function (c) { c.disabled = !visible; });
+      if (z.dataset.zoneDeja === "oui") z.querySelectorAll("input").forEach(function (c) { c.required = visible; });
+    });
+  }
+  document.addEventListener("change", function (ev) { if (ev.target.matches("[data-deja-inscrit]")) majDejaInscrit(); });
+  majDejaInscrit();
+
   // Bouton Imprimer (le CSP interdit onclick)
   document.addEventListener("click", function (ev) {
     if (ev.target.closest("[data-imprimer]")) window.print();

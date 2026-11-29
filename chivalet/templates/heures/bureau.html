@@ -10,8 +10,8 @@
 <p class="doux petit">Année {{ annee }} · {{ "%g"|format(r.heures_dues) }} h par parent · catégories à couvrir : {{ r.liste_categories|join(', ') or "aucune" }} · <a href="/heures/reglages">régler</a></p>
 {% if a_valider %}<div class="alert alert-warning alerte-perso"><a href="/heures/gestion#a-valider">{{ a_valider }} déclaration(s) à valider</a></div>{% endif %}
 <div class="d-flex flex-wrap gap-2 mb-3">
-  {% for f, t in [('', 'Tous'), ('retard', 'Pas à jour'), ('a_jour', 'À jour'), ('forfait', 'Au forfait')] %}
-  <a class="btn btn-sm {{ 'btn-primary' if filtre == f else 'btn-outline-secondary' }}" href="/heures/bureau{{ ('?filtre=' ~ f) if f else '' }}">{{ t }}</a>
+  {% for f, lib in [('', 'Tous'), ('retard', 'Pas à jour'), ('a_jour', 'À jour'), ('forfait', 'Au forfait')] %}
+  <a class="btn btn-sm {{ 'btn-primary' if filtre == f else 'btn-outline-secondary' }}" href="/heures/bureau{{ ('?filtre=' ~ f) if f else '' }}">{{ lib }}</a>
   {% endfor %}
 </div>
 <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0 tableau-heures">

@@ -120,6 +120,12 @@ class TravailMails:
                 traiter_file()
             except Exception:  # noqa: BLE001 - le travail de fond ne doit jamais s'arrêter
                 log.exception("Erreur dans l'envoi des mails")
+            try:
+                from . import push
+
+                push.traiter_file()
+            except Exception:  # noqa: BLE001
+                log.exception("Erreur dans l'envoi des notifications sur les téléphones")
 
     def _rappels(self) -> None:
         """Une fois par jour, à partir de 7 h (heure de Paris) : rappels avant les dates limites."""

@@ -1,61 +1,61 @@
 {% extends "base.html" %}
-{% block titre %}Accueil{% endblock %}
+{% block titre %}{{ t("Accueil") }}{% endblock %}
 {% from "partials/statut.html" import pastille %}
 {% block contenu %}
 <div class="bonjour">
   <h1>Bonjorn {{ moi.prenom }}</h1>
-  <p>{% for e in famille.enfants if not e.ancien_eleve %}{{ e.prenom }}{% if e.classe %} en {{ e.classe.nom }}{% else %} ({{ e.niveau }}, classe en cours de choix){% endif %}{% if not loop.last %} · {% endif %}{% else %}Famille {{ famille.nom }}{% endfor %}</p>
+  <p>{% for e in famille.enfants if not e.ancien_eleve %}{{ e.prenom }}{% if e.classe %} {{ t("en") }} {{ e.classe.nom }}{% else %} ({{ e.niveau }}, {{ t("classe en cours de choix") }}){% endif %}{% if not loop.last %} · {% endif %}{% else %}Famille {{ famille.nom }}{% endfor %}</p>
 </div>
 {% if demandes %}
 <div class="alert alert-warning alerte-perso">
   <strong>{{ demandes|length }} demande{{ 's' if demandes|length > 1 }} pour rejoindre votre famille.</strong>
-  <a href="/parent/famille#demandes">Répondre</a>
+  <a href="/parent/famille#demandes">{{ t("Répondre") }}</a>
 </div>
 {% endif %}
 <section class="mb-4">
-  <h2>À faire</h2>
+  <h2>{{ t("À faire") }}</h2>
   {% if a_repondre or docs_a_faire %}
   <div class="card"><div class="list-group list-group-flush">
     {% for d, lg in docs_a_faire %}
     <a class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2" href="/documents/{{ d.id }}">
       <div class="flex-grow-1"><span class="fw-semibold">{{ d.titre }}{% if lg.enfant %} · {{ lg.enfant.prenom }}{% endif %}</span>
-        <div class="petit {{ 'text-danger' if lg.statut != 'attente' else 'doux' }}">{% if lg.statut == "refaire" %}À refaire : {{ lg.depot.motif }}{% elif lg.statut == "retard" %}En retard depuis le {{ d.date_limite|date_fr }}{% else %}Avant le {{ d.date_limite|date_fr }}{% endif %}</div></div>
-      {% if d.type == "paiement" %}<span class="btn btn-sm btn-primary">Payer {{ d.montant }}</span>{% else %}<span class="btn btn-sm btn-primary"><i class="bi bi-upload" aria-hidden="true"></i> Déposer</span>{% endif %}
+        <div class="petit {{ 'text-danger' if lg.statut != 'attente' else 'doux' }}">{% if lg.statut == "refaire" %}{{ t("À refaire") }} : {{ lg.depot.motif }}{% elif lg.statut == "retard" %}{{ t("En retard depuis le") }} {{ d.date_limite|date_fr }}{% else %}{{ t("Avant le") }} {{ d.date_limite|date_fr }}{% endif %}</div></div>
+      {% if d.type == "paiement" %}<span class="btn btn-sm btn-primary">{{ t("Payer") }} {{ d.montant }}</span>{% else %}<span class="btn btn-sm btn-primary"><i class="bi bi-upload" aria-hidden="true"></i> {{ t("Déposer") }}</span>{% endif %}
     </a>
     {% endfor %}
     {% for p in a_repondre %}
     <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
       <div class="flex-grow-1"><a class="lien-titre fw-semibold" href="/nouvelles/{{ p.id }}">{{ p.titre }}</a>
-        <div class="petit doux">{{ "Merci de confirmer la lecture" if p.reponse == "lu" else "Participez-vous ?" }}{% if p.date_evenement %} · {{ p.date_evenement|date_long }}{% endif %}</div></div>
+        <div class="petit doux">{{ t("Merci de confirmer la lecture") if p.reponse == "lu" else t("Participez-vous ?") }}{% if p.date_evenement %} · {{ p.date_evenement|date_long }}{% endif %}</div></div>
       <form method="post" action="/nouvelles/{{ p.id }}/repondre"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="retour" value="/parent">
-        <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">{{ "J'ai lu" if p.reponse == "lu" else "Je participe" }}</button></form>
+        <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">{{ t("J'ai lu") if p.reponse == "lu" else t("Je participe") }}</button></form>
     </div>
     {% endfor %}
   </div></div>
   {% else %}
-  <div class="card"><div class="card-body"><strong>Tout est à jour. Mercé !</strong>
-    <div class="petit doux">Rien à déposer ni à répondre pour l'instant.</div></div></div>
+  <div class="card"><div class="card-body"><strong>{{ t("Tout est à jour. Mercé !") }}</strong>
+    <div class="petit doux">{{ t("Rien à déposer ni à répondre pour l'instant.") }}</div></div></div>
   {% endif %}
 </section>
 {% if a_venir %}
 <section class="mb-4">
-  <div class="d-flex align-items-baseline"><h2 class="flex-grow-1">À venir</h2><a class="petit" href="/agenda">Tout l'agenda</a></div>
+  <div class="d-flex align-items-baseline"><h2 class="flex-grow-1">{{ t("À venir") }}</h2><a class="petit" href="/agenda">{{ t("Tout l'agenda") }}</a></div>
   {% for p in a_venir %}
   <div class="card mb-2"><div class="card-body d-flex gap-3 align-items-center py-2">
     <div class="jour-agenda"><span>{{ p.date_evenement.day }}</span><small>{{ (p.date_evenement|date_fr).split(' ')[1] }}</small></div>
     <div class="flex-grow-1"><a class="lien-titre fw-semibold" href="/nouvelles/{{ p.id }}">{{ p.titre }}</a>
       <div class="petit doux">{{ (p.date_evenement|date_long).split(' ')[0]|capitalize }}{% if p.heure %} · {{ p.heure }}{% endif %}{% if p.lieu %} · {{ p.lieu }}{% endif %}</div></div>
-    {% if reponses.get(p.id) and p.reponse == "participe" %}<span class="pastille p-valide">Vous participez</span>{% endif %}
+    {% if reponses.get(p.id) and p.reponse == "participe" %}<span class="pastille p-valide">{{ t("Vous participez") }}</span>{% endif %}
   </div></div>
   {% endfor %}
 </section>
 {% endif %}
 <section>
-  <div class="d-flex align-items-baseline"><h2 class="flex-grow-1">Las novèlas</h2><a class="petit" href="/nouvelles">Tout voir</a></div>
+  <div class="d-flex align-items-baseline"><h2 class="flex-grow-1">Las novèlas</h2><a class="petit" href="/nouvelles">{{ t("Tout voir") }}</a></div>
   {% for p in pubs %}
     {% with rep = reponses.get(p.id), retour = '/parent#p' ~ p.id %}{% include "partials/carte_publication.html" %}{% endwith %}
   {% else %}
-  <div class="card"><div class="card-body doux">Rien de publié pour l'instant.</div></div>
+  <div class="card"><div class="card-body doux">{{ t("Rien de publié pour l'instant.") }}</div></div>
   {% endfor %}
 </section>
 {% endblock %}

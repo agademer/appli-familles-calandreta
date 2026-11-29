@@ -18,24 +18,48 @@
       <form method="post" action="/compte">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="mb-3">
-          <label class="form-label" for="tel">Téléphone</label>
+          <label class="form-label" for="tel">{{ t("Téléphone") }}</label>
           <input class="form-control" id="tel" name="telephone" type="tel" maxlength="30" value="{{ moi.telephone }}" autocomplete="tel">
         </div>
         <div class="mb-3">
-          <label class="form-label" for="notif">Je veux être prévenu</label>
+          <label class="form-label" for="notif">{{ t("Je veux être prévenu") }}</label>
           <select class="form-select" id="notif" name="notifications">
-            <option value="mail" {% if moi.notifications in ("mail", "les_deux") %}selected{% endif %}>dans l'appli (cloche) et par mail</option>
-            <option value="telephone" {% if moi.notifications == "telephone" %}selected{% endif %}>seulement dans l'appli (cloche)</option>
+            <option value="mail" {% if moi.notifications == "mail" %}selected{% endif %}>{{ t("par mail") }}</option>
+            <option value="telephone" {% if moi.notifications == "telephone" %}selected{% endif %}>{{ t("sur le téléphone") }}</option>
+            <option value="les_deux" {% if moi.notifications == "les_deux" %}selected{% endif %}>{{ t("sur le téléphone et par mail") }}</option>
+            <option value="appli" {% if moi.notifications == "appli" %}selected{% endif %}>{{ t("seulement dans l'appli (cloche)") }}</option>
           </select>
-          <div class="form-text">Les notifications sur l'écran du téléphone arriveront avec une prochaine version.</div>
+          <div class="form-text">Tout arrive aussi sous la cloche. « Sur le téléphone » : activez-le ci-dessous sur chaque téléphone ;
+            tant qu'aucun téléphone n'est activé, les messages partent par mail.</div>
         </div>
-        <button class="btn btn-primary" type="submit">Enregistrer</button>
+        <div class="mb-3">
+          <label class="form-label" for="langue">{{ t("Langue de l'appli") }}</label>
+          <select class="form-select" id="langue" name="langue">
+            <option value="fr" {% if moi.langue != "oc" %}selected{% endif %}>Français</option>
+            <option value="oc" {% if moi.langue == "oc" %}selected{% endif %}>Occitan (lenga nòstra)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" type="submit">{{ t("Enregistrer") }}</button>
       </form>
     </div></div>
   </div>
   <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body" id="telephone" data-cle-push="{{ cle_push }}">
+      <h2>{{ t("Notifications sur ce téléphone") }}</h2>
+      <p class="petit">Recevez les annonces, les documents demandés et les rappels directement sur l'écran, comme un SMS.
+        {% if appareils %}<br><strong>{{ appareils }} appareil(s) activé(s)</strong> pour votre compte.{% endif %}</p>
+      <p class="petit doux" data-push-etat>Sur iPhone : ajoutez d'abord l'appli à l'écran d'accueil (bouton Partager → « Sur l'écran d'accueil »), puis ouvrez-la depuis l'icône.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" type="button" data-push-activer hidden><i class="bi bi-bell" aria-hidden="true"></i> {{ t("Activer sur ce téléphone") }}</button>
+        <button class="btn btn-outline-secondary" type="button" data-push-essai hidden>{{ t("Envoyer un essai") }}</button>
+        <button class="btn btn-link" type="button" data-push-desactiver hidden>{{ t("Désactiver sur ce téléphone") }}</button>
+      </div>
+      <p class="petit doux mt-2 mb-0">Après une déconnexion, il faudra réactiver.</p>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
     <div class="card h-100"><div class="card-body">
-      <h2>Changer mon mot de passe</h2>
+      <h2>{{ t("Changer mon mot de passe") }}</h2>
       <form method="post" action="/compte/mot-de-passe">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="email" class="visually-hidden" autocomplete="username" value="{{ moi.email }}" tabindex="-1" aria-hidden="true" readonly>
@@ -52,3 +76,4 @@
   </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/js/push.js?v={{ version }}"></script>{% endblock %}
