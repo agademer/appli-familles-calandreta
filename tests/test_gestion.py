@@ -9,10 +9,9 @@ import io
 import json
 import re
 
+from conftest import session_db
 from openpyxl import load_workbook
 from sqlalchemy import select
-
-from conftest import session_db
 
 from chivalet.models import Depot, Enfant, FichierDepot, Paiement, Parametre
 

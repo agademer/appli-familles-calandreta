@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 
 from .db import nouvelle_session
-from .models import Classe, EnseignantClasse, Enfant, Famille, Publication, Reponse, RoleUtilisateur, Utilisateur
+from .models import Classe, Enfant, EnseignantClasse, Famille, Publication, Reponse, RoleUtilisateur, Utilisateur
 from .securite import hacher_mot_de_passe
 
 MOT_DE_PASSE = "essai-chivalet"

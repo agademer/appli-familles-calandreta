@@ -6,11 +6,10 @@ import hashlib
 import hmac
 import json
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
-from zoneinfo import ZoneInfo
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
@@ -20,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from . import __version__
 from .config import reglages
+from .dates import FUSEAU, date_fr, date_heure_fr, date_long, mois_annee  # noqa: F401 (réexportés)
 from .db import get_db
 from .models import NIVEAUX, NOMS_ROLES, SessionConnexion, Utilisateur, maintenant
 from .securite import egal, empreinte, nouveau_jeton
@@ -28,65 +28,10 @@ COOKIE_SESSION = "chivalet_session"
 COOKIE_CSRF = "chivalet_csrf"
 COOKIE_FLASH = "chivalet_message"
 DUREE_SESSION = timedelta(days=30)
-FUSEAU = ZoneInfo("Europe/Paris")
 
 DOSSIER = Path(__file__).parent
 gabarits = Jinja2Templates(directory=str(DOSSIER / "templates"))
 
-
-# ---------------------------------------------------------------- affichage des dates
-
-MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
-
-
-def _local(d: datetime) -> datetime:
-    return d.replace(tzinfo=timezone.utc).astimezone(FUSEAU)
-
-
-MOIS_OC = ["gen.", "febr.", "març", "abril", "mai", "junh", "julh.", "ag.", "set.", "oct.", "nov.", "dec."]
-JOURS_OC = ["diluns", "dimars", "dimècres", "dijòus", "divendres", "dissabte", "dimenge"]
-MOIS_LONGS_OC = ["genièr", "febrièr", "març", "abril", "mai", "junh", "julhet", "agost", "setembre", "octòbre",
-                 "novembre", "decembre"]
-
-
-def _oc() -> bool:
-    from .langues import langue_courante
-
-    return langue_courante.get() == "oc"
-
-
-def date_fr(d: date | datetime | None) -> str:
-    if d is None:
-        return ""
-    if isinstance(d, datetime):
-        d = _local(d)
-    return f"{d.day} {(MOIS_OC if _oc() else MOIS)[d.month - 1]} {d.year}"
-
-
-def date_heure_fr(d: datetime | None) -> str:
-    if d is None:
-        return ""
-    loc = _local(d)
-    return f"{date_fr(loc)} {'a' if _oc() else 'à'} {loc.hour:02d} h {loc.minute:02d}"
-
-
-JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
-MOIS_LONGS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
-              "novembre", "décembre"]
-
-
-def date_long(d: date | None) -> str:
-    """« jeudi 4 décembre 2026 »"""
-    if d is None:
-        return ""
-    if _oc():
-        m = MOIS_LONGS_OC[d.month - 1]
-        return f"{JOURS_OC[d.weekday()]} {d.day} {'d' + chr(39) if m[0] in 'aeiouò' else 'de '}{m} {d.year}"
-    return f"{JOURS[d.weekday()]} {d.day} {MOIS_LONGS[d.month - 1]} {d.year}"
-
-
-def mois_annee(d: date) -> str:
-    return f"{(MOIS_LONGS_OC if _oc() else MOIS_LONGS)[d.month - 1]} {d.year}"
 
 
 gabarits.env.filters["date_fr"] = date_fr
@@ -143,6 +88,25 @@ def rediriger(url: str, texte: str | None = None, genre: str = "succes", lien: s
     if texte:
         message(r, texte, genre, lien)
     return r
+
+
+def trouver(ctx: "Contexte", modele, ident, texte: str = "Introuvable."):
+    """L'objet demandé (famille, demande, tâche…), ou la page « introuvable » s'il n'existe pas."""
+    x = ctx.db.get(modele, ident) if ident is not None else None
+    if x is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(404, texte)
+    return x
+
+
+def retour_si_refus(request: Request, url: str) -> None:
+    """Page où revenir, avec le message d'erreur, si l'action qui suit est refusée (exception `Refus`).
+
+    Les pages écrivent donc simplement : retour_si_refus(request, url) ; action ; db.commit() ; rediriger(...).
+    Le refus est attrapé une seule fois pour toute l'appli (app.py) : rien n'est enregistré, et la personne
+    revient à cette page avec l'explication."""
+    request.state.retour = url
 
 
 # ---------------------------------------------------------------- connexion

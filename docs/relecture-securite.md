@@ -1,6 +1,6 @@
 # Relecture de sécurité extérieure – fiche pour la personne qui relit
 
-Version 1.5.0, 27 nov. 2026. L'appli a été écrite et relue par la même personne (Paul, avec Claude) : il faut un
+Version 1.5.1, 27 nov. 2026. L'appli a été écrite et relue par la même personne (Paul, avec Claude) : il faut un
 regard extérieur **avant d'ouvrir l'appli aux familles**. Cette fiche dit quoi regarder en priorité. Comptez une
 journée pour un développeur web habitué à Python.
 
@@ -11,10 +11,11 @@ journée pour un développeur web habitué à Python.
 - Données sensibles : **fiches sanitaires d'enfants** (données de santé), coordonnées des familles, droit à l'image,
   paiements (sans données bancaires).
 - Hébergement prévu : Alwaysdata (programme utilisateur derrière leur proxy https), un seul processus.
-- Les règles de droits sont dans `services.py`, `documents.py`, `informations.py`, `heures.py` ; les pages
+- Les règles de droits sont dans `services/`, `documents/` (surtout `droits.py`), `informations.py`, `heures/` ; les pages
   (`routes/*.py`) appellent ces fonctions. Les droits sont vérifiés **deux fois** : dépendance de la page
-  (`exige(...)`) et fonction métier (qui lève `Refus`).
-- 86 tests : `python -m pytest` (une minute). Les tests de droits sont nommés d'après ce qu'ils empêchent.
+  (`exige(...)`) et fonction métier (qui lève `Refus`, attrapée une seule fois dans `app.py` : rien n'est
+  enregistré, retour à la page prévue par `retour_si_refus`).
+- 91 tests (dont un qui ouvre toutes les pages de chaque rôle) : `python -m pytest` (une minute). Les tests de droits sont nommés d'après ce qu'ils empêchent.
 
 Installer et essayer : `README.md` (familles inventées : `python -m chivalet donnees-exemple`, mot de passe
 `essai-chivalet` pour tous les comptes).

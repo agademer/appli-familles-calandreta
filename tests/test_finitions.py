@@ -4,9 +4,8 @@ from __future__ import annotations
 import json
 import re
 
-from sqlalchemy import select
-
 from conftest import session_db
+from sqlalchemy import select
 
 
 def connecte(nav, email):

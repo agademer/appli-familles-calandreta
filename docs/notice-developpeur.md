@@ -8,36 +8,48 @@ SQLite (un seul fichier), Uvicorn (serveur HTTP). Pas de Node, pas de Docker, ri
 
 ## Organisation du code
 
-| Fichier | Rôle |
-| --- | --- |
-| `chivalet/config.py` | Réglages (variables d'environnement ou `.env` du dossier de données) |
-| `chivalet/models.py` | Les tables |
-| `chivalet/services.py` | **Les règles et les contrôles de droits** (invitations, inscriptions, rôles, validations, familles), notifications |
-| `chivalet/informations.py` | Règles des publications : qui publie, qui voit, réponses, droit à l'image (livrable 2) |
-| `chivalet/documents.py` | Règles des documents : familles et enfants concernés, statuts, qui voit/ouvre/valide (santé), dépôts, relances, rappels (livrable 3) |
-| `chivalet/fichiers.py` | Fichiers déposés et modèles : vérification des PDF et des photos, rangement dans `donnees/fichiers/depots` et `modeles` |
-| `chivalet/exports.py` | « Tous les fichiers » (ZIP) et « Tout imprimer » (PDF, avec pypdf et fpdf2) |
-| `chivalet/paiements.py` | HelloAsso : notification reçue, rattachement, paiement à la main (livrable 4) |
-| `chivalet/annees.py` | Année en cours (table `parametres`), passage d'année, clé secrète HelloAsso |
-| `chivalet/routes/gestion.py` | Pages Paiements, Année, exports Excel (openpyxl) et adresse de notification HelloAsso |
-| `chivalet/heures.py` | Règles des heures associatives : rôles (porteur, responsable), bilan d'un parent, inscriptions, déclarations, validations, messages, relances, bilan AG (livrable 5) |
-| `chivalet/import_heures.py` | Reprise des données de heures-asso (dossier `seeds` ou base SQLite) |
-| `chivalet/push.py` | Notifications sur le téléphone (Web Push) : abonnements, file d'envoi, chiffrement, clé VAPID (livrable 6) |
-| `chivalet/langues.py` | Traductions en occitan : `t("texte français")` dans les gabarits (livrable 6) |
-| `chivalet/routes/sortie.py` | Mode sortie (enseignant, direction), page `/hors-ligne` et travailleur `/sw.js` (livrable 6) |
-| `chivalet/photos.py` | Photos : vérification, redressement, réduction, retrait des métadonnées, rangement dans `donnees/fichiers/photos` |
-| `chivalet/web.py` | Connexion (sessions), protection des formulaires, messages, rendu des pages, formats de date |
-| `chivalet/routes/*.py` | Les pages, par espace : `public`, `compte`, `parent`, `bureau`, `equipe` (bureau + direction), `direction` (direction + enseignant), `informations` (nouvelles, agenda, photos, cloche), `documents`, `heures` |
-| `chivalet/templates/` | Les écrans (un dossier par espace) ; `base.html` = cadre commun |
-| `chivalet/mail.py` | File d'attente des mails, envoyée par un travail de fond |
-| `chivalet/app.py` | Assemblage : en-têtes de sécurité, pages d'erreur, fichiers statiques |
-| `chivalet/__main__.py` | Commandes (`demarrer`, `initialiser`, `sauvegarder`…) |
-| `chivalet/exemple.py` | Familles inventées pour les essais |
-| `tests/` | Tests automatiques (pytest) |
+Chaque fichier commence par une phrase qui dit à quoi il sert. Les règles (droits, contrôles) sont dans des
+**paquets par sujet** ; les pages (`routes/`) ne font qu'appeler ces règles.
 
-Règle : une page lit le formulaire (`formulaire()` vérifie le jeton), appelle une fonction de `services.py`, puis
-`db.commit()` et redirige avec un message. Les droits sont vérifiés **deux fois** : par la dépendance de la page
-(`exige("bureau")`…) et dans le service (qui lève `Refus` avec un message clair).
+| Dossier ou fichier | Rôle |
+| --- | --- |
+| `chivalet/models/` | Les tables, une partie par livrable : `socle` (comptes, familles, invitations…), `informations`, `documents` (et paiements), `heures`, `telephone` |
+| `chivalet/services/` | **Règles et contrôles de droits** du socle : `base` (refus, journal, notifications), `invitations` (et création des comptes), `familles` (accord d'un parent, rattachement par l'enfant, retrait, suppression), `fusion` (doublons), `roles`, `mots_de_passe` |
+| `chivalet/informations.py` | Publications : qui publie, qui voit, réponses, droit à l'image (livrable 2) |
+| `chivalet/documents/` | Documents (livrable 3) : `suivi` (qui est concerné, statuts), `droits` (qui voit, ouvre, valide ; santé), `demandes` (créer, modifier), `depots` (déposer, valider, relancer, rappels, archive) |
+| `chivalet/paiements.py`, `annees.py` | HelloAsso, année en cours et passage d'année (livrable 4) |
+| `chivalet/heures/` | Heures associatives (livrable 5) : `roles`, `bilan` (d'un parent, et pour l'AG), `evenements` (commissions, tâches, inscriptions), `declarations` (et validation), `messages` (écrire, relances) |
+| `chivalet/import_heures.py` | Reprise des données de heures-asso |
+| `chivalet/push.py`, `langues.py` | Notifications sur le téléphone ; traductions en occitan (livrable 6) |
+| `chivalet/fichiers.py`, `photos.py`, `exports.py` | Fichiers déposés, photos, « Tous les fichiers » (ZIP) et « Tout imprimer » (PDF) |
+| `chivalet/web.py` | Connexion (sessions), protection des formulaires, messages, rendu des pages, formats de date |
+| `chivalet/routes/` | Les pages : `public`, `compte`, `parent`, `bureau` et `bureau_familles`, `equipe`, `direction`, `informations`, `documents`, `gestion` (paiements, année, exports), `heures_parents`, `heures_gestion`, `heures_bureau`, `sortie` |
+| `chivalet/templates/` | Les écrans (un dossier par espace) ; `base.html` = cadre commun |
+| `chivalet/mail.py` | File des mails et travail de fond (mails, notifications, rappels du matin) |
+| `chivalet/app.py` | Assemblage : en-têtes de sécurité, pages d'erreur, fichiers statiques |
+| `chivalet/__main__.py` | Commandes (`demarrer`, `initialiser`, `sauvegarder`, `importer-heures`…) |
+| `chivalet/exemple.py` | Familles inventées pour les essais |
+| `tests/` | Tests automatiques (pytest), dont `test_toutes_les_pages.py` qui ouvre toutes les pages de chaque rôle |
+
+Chaque paquet réexporte ses fonctions : on écrit `from .services import Refus` ou `heures.bilan(...)` sans savoir
+dans quel sous-fichier elles sont.
+
+**Règle d'écriture d'une page** :
+
+```python
+@routeur.post("/familles/{fid}/inviter")
+async def inviter_parent(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
+    f = await formulaire(request, ctx)                      # vérifie le jeton anti-falsification
+    fam = trouver(ctx, Famille, fid)                        # ou page « introuvable »
+    retour_si_refus(request, f"/bureau/familles/{fid}")     # où revenir si une règle refuse
+    services.creer_invitation(ctx.db, ctx.utilisateur, texte(f, "email", 254), "parent", famille=fam)
+    ctx.db.commit()
+    return rediriger(f"/bureau/familles/{fid}", "Invitation envoyée.")
+```
+
+Si une règle refuse (exception `Refus`), rien n'est enregistré et la personne revient à la page indiquée avec
+l'explication : c'est géré une seule fois pour toute l'appli (`app.py`). Les droits sont vérifiés **deux fois** :
+par la dépendance de la page (`exige("bureau")`…) et dans la règle.
 
 ## Lancer, tester
 
@@ -45,12 +57,12 @@ Règle : une page lit le formulaire (`formulaire()` vérifie le jeton), appelle 
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest httpx2
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet donnees-exemple
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet demarrer
-.venv/bin/python -m pytest              # 86 tests, environ une minute
+.venv/bin/python -m pytest              # 91 tests, environ une minute
 ```
 
 ## Changer une table
 
-1. Modifier `models.py`.
+1. Modifier le fichier de `chivalet/models/` qui contient la table.
 2. `CHIVALET_DONNEES=donnees-essai python -m chivalet nouvelle-migration "ce qui change"` : crée un fichier dans
    `chivalet/migrations/versions/`. Le relire (Alembic devine, il peut se tromper sur les renommages), le renommer
    `0002_...py` en mettant `revision = "0002"`, `down_revision = "0001"`.
@@ -72,7 +84,7 @@ CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet demarrer
   `Referrer-Policy: same-origin`, HSTS en https, pages non mises en cache.
 - Gabarits Jinja2 avec échappement automatique (testé avec du code piégé dans un nom).
 - Documents déposés : même principe que les photos (adresse `/documents/fichier/<n°>` qui vérifie les droits à chaque
-  ouverture) ; règles « santé » dans `documents.py` (`peut_ouvrir`, `peut_traiter`, `ligne_visible`), ouvertures des
+  ouverture) ; règles « santé » dans `documents/droits.py` (`peut_ouvrir`, `peut_traiter`, `ligne_visible`), ouvertures des
   documents de santé notées dans le journal. Rappels automatiques lancés par le travail de fond (`mail.py`).
 - HelloAsso : l'adresse de notification contient une clé secrète de 40 caractères (table `parametres`), comparée en
   temps constant ; notifications en double ignorées (n° de commande) ; aucune donnée bancaire reçue ni gardée.

@@ -15,7 +15,7 @@ from sqlalchemy.orm import selectinload
 
 from .. import documents as docs
 from ..annees import annee_courante
-from ..models import STATUTS, Classe, Demande, Enfant, Famille
+from ..models import STATUTS, STATUTS_OK, Classe, Demande, Enfant, Famille
 from ..web import DOSSIER, Contexte, exige, gabarits, page
 
 routeur = APIRouter()
@@ -52,7 +52,7 @@ def fiche(ctx: Contexte, c: Classe, d: Demande | None) -> dict:
         lignes.append({
             "nom": f"{e.prenom} {f.nom}", "niveau": e.niveau,
             "photos": {"autorise": "oui", "refuse": "non"}.get(f.droit_image or "", "?"),
-            "autorisation": STATUTS.get(st, "") if st else "", "ok": st in docs.STATUTS_OK if st else None,
+            "autorisation": STATUTS.get(st, "") if st else "", "ok": st in STATUTS_OK if st else None,
             "urgence": f.contact_urgence or "",
             "parents": [{"nom": p.nom, "tel": p.telephone or ""} for p in f.parents if p.actif],
         })

@@ -45,7 +45,7 @@ python -m venv .venv
 
 Autres commandes : `python -m chivalet --help` (sauvegarder, verifier, creer-compte, donnees-exemple…).
 Le dossier de données est `donnees/` à côté de l'appli, ou celui indiqué par la variable `CHIVALET_DONNEES`.
-On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.5.0.zip`, puis commande `chivalet`.
+On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.5.1.zip`, puis commande `chivalet`.
 
 ## Ce que fait ce livrable
 
@@ -164,7 +164,7 @@ Détails et tests : `docs/notice-developpeur.md`.
 
 | Dossier ou fichier | Contenu |
 | --- | --- |
-| `chivalet/` | L'appli : `models.py` (tables), `services.py` (règles et contrôles), `routes/` (pages), `templates/` (écrans), `static/` (styles, icônes, polices, Bootstrap) |
+| `chivalet/` | L'appli : `models/` (tables), `services/`, `documents/`, `heures/` (règles et contrôles), `routes/` (pages), `templates/` (écrans), `static/` (styles, icônes, polices, Bootstrap) |
 | `chivalet/migrations/` | Évolutions de la base (Alembic), appliquées toutes seules au démarrage |
 | `tests/` | Tests automatiques : `python -m pytest` |
 | `docs/` | Plan des livrables, mise en ligne sur Alwaysdata, notice développeur |

@@ -5,15 +5,16 @@ from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 
 from .. import documents as doc
-from .. import exports, fichiers, paiements
+from .. import fichiers, paiements
 from ..annees import annee_courante
-from ..models import STATUTS, Classe, Demande, Depot, Famille, FichierDepot
+from ..models import STATUTS, Demande, Depot, Famille, FichierDepot
 from ..services import Refus, journaliser
-from ..web import Contexte, connecte, entier, fichiers as fichiers_envoyes, formulaire, liste, page, rediriger, texte
+from ..web import Contexte, connecte, entier, formulaire, liste, page, rediriger, retour_si_refus, texte, trouver
+from ..web import fichiers as fichiers_envoyes
 
 routeur = APIRouter(prefix="/documents")
 
@@ -29,9 +30,7 @@ def _equipe(ctx: Contexte) -> bool:
 
 
 def _demande(ctx: Contexte, did: int) -> Demande:
-    d = ctx.db.get(Demande, did)
-    if not d:
-        raise HTTPException(404, "Cette demande n'existe pas.")
+    d = trouver(ctx, Demande, did, "Cette demande n'existe pas.")
     return d
 
 
@@ -205,16 +204,11 @@ def modele(did: int, ctx: Contexte = Depends(_ctx)) -> Response:
 @routeur.post("/depot/{depid}/traiter")
 async def traiter(depid: int, request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
     f = await formulaire(request, ctx)
-    dep = ctx.db.get(Depot, depid)
-    if not dep:
-        raise HTTPException(404)
+    dep = trouver(ctx, Depot, depid)
     retour = f"/documents/{dep.demande_id}" + (f"?statut={texte(f, 'filtre', 12)}" if texte(f, "filtre", 12) else "")
-    try:
-        doc.traiter(ctx.db, ctx.utilisateur, dep, texte(f, "action", 10) == "valider", texte(f, "motif", 300))
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(retour, str(e), "erreur")
+    retour_si_refus(request, retour)
+    doc.traiter(ctx.db, ctx.utilisateur, dep, texte(f, "action", 10) == "valider", texte(f, "motif", 300))
+    ctx.db.commit()
     return rediriger(retour + f"#f{dep.famille_id}", "Validé." if dep.statut == "valide" else "La famille est prévenue qu'il faut refaire le document.")
 
 
@@ -223,23 +217,18 @@ async def payee(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> Re
     """Paiement par chèque, espèces… noté par le bureau ; ou annulation d'un paiement noté par erreur."""
     f = await formulaire(request, ctx)
     d = _demande(ctx, did)
-    famille = ctx.db.get(Famille, entier(f, "famille") or 0)
-    if not famille:
-        raise HTTPException(404)
-    try:
-        if texte(f, "action", 10) == "annuler":
-            dep = ctx.db.scalar(select(Depot).where(Depot.demande_id == d.id, Depot.famille_id == famille.id))
-            if not dep:
-                raise Refus("Aucun paiement noté pour cette famille.")
-            paiements.annuler_paiement(ctx.db, ctx.utilisateur, dep)
-            texte_ = "Paiement retiré."
-        else:
-            paiements.payer_a_la_main(ctx.db, ctx.utilisateur, d, famille, texte(f, "moyen", 40))
-            texte_ = f"Famille {famille.nom} : payé."
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/documents/{did}", str(e), "erreur")
+    famille = trouver(ctx, Famille, entier(f, "famille") or 0)
+    retour_si_refus(request, f"/documents/{did}")
+    if texte(f, "action", 10) == "annuler":
+        dep = ctx.db.scalar(select(Depot).where(Depot.demande_id == d.id, Depot.famille_id == famille.id))
+        if not dep:
+            raise Refus("Aucun paiement noté pour cette famille.")
+        paiements.annuler_paiement(ctx.db, ctx.utilisateur, dep)
+        texte_ = "Paiement retiré."
+    else:
+        paiements.payer_a_la_main(ctx.db, ctx.utilisateur, d, famille, texte(f, "moyen", 40))
+        texte_ = f"Famille {famille.nom} : payé."
+    ctx.db.commit()
     return rediriger(f"/documents/{did}#f{famille.id}", texte_)
 
 
@@ -249,56 +238,11 @@ async def relancer(did: int, request: Request, ctx: Contexte = Depends(_ctx)) ->
     d = _demande(ctx, did)
     fid = entier(f, "famille")
     famille = ctx.db.get(Famille, fid) if fid else None
-    try:
-        n = doc.relancer(ctx.db, ctx.utilisateur, d, famille)
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/documents/{did}", str(e), "erreur")
+    retour_si_refus(request, f"/documents/{did}")
+    n = doc.relancer(ctx.db, ctx.utilisateur, d, famille)
+    ctx.db.commit()
     return rediriger(f"/documents/{did}", f"Relance envoyée à {n} famille(s)." if n else "Rien ne manque : personne à relancer.",
                      "succes" if n else "info")
-
-
-# ---------------------------------------------------------------- exports et archive
-
-@routeur.get("/{did}/zip")
-def zip_(did: int, ctx: Contexte = Depends(_ctx)) -> Response:
-    d = _demande(ctx, did)
-    if not _equipe(ctx) or not doc.peut_suivre(ctx.utilisateur, d):
-        raise HTTPException(404)
-    tmp, n = exports.zip_demande(ctx.db, ctx.utilisateur, d)
-    journaliser(ctx.db, ctx.utilisateur, "tous les fichiers (ZIP)", f"« {d.titre} » · {n} fichier(s)")
-    ctx.db.commit()
-    nom = exports._nom_fichier(d.titre) + ".zip"
-    return StreamingResponse(tmp, media_type="application/zip",
-                             headers={"Content-Disposition": _disposition(nom, True), "Cache-Control": "private, no-store"})
-
-
-@routeur.get("/{did}/pdf")
-def pdf(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
-    d = _demande(ctx, did)
-    if not _equipe(ctx) or not doc.peut_suivre(ctx.utilisateur, d):
-        raise HTTPException(404)
-    dep = request.query_params.get("depot", "")
-    contenu, n, _ = exports.pdf_demande(ctx.db, ctx.utilisateur, d, int(dep) if dep.isdigit() else None)
-    journaliser(ctx.db, ctx.utilisateur, "impression", f"« {d.titre} » · {n} document(s)")
-    ctx.db.commit()
-    return Response(contenu, media_type="application/pdf",
-                    headers={"Content-Disposition": _disposition(exports._nom_fichier(d.titre) + ".pdf", False),
-                             "Cache-Control": "private, no-store"})
-
-
-@routeur.post("/{did}/archiver")
-async def archiver(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
-    await formulaire(request, ctx)
-    d = _demande(ctx, did)
-    try:
-        doc.archiver(ctx.db, ctx.utilisateur, d)
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/documents/{did}", str(e), "erreur")
-    return rediriger(f"/documents/{did}", "Noté : archivé sur papier aujourd'hui. L'appli signalera les documents arrivés après.")
 
 
 # ---------------------------------------------------------------- modifier, supprimer
@@ -337,35 +281,9 @@ async def supprimer(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -
     d = _demande(ctx, did)
     if texte(f, "confirmation", 20).lower() != "supprimer":
         return rediriger(f"/documents/{did}", "Tapez SUPPRIMER pour confirmer.", "erreur")
-    try:
-        a_effacer = doc.supprimer(ctx.db, ctx.utilisateur, d)
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/documents/{did}", str(e), "erreur")
+    retour_si_refus(request, f"/documents/{did}")
+    a_effacer = doc.supprimer(ctx.db, ctx.utilisateur, d)
+    ctx.db.commit()
     for sous, n in a_effacer:
         fichiers.supprimer(sous, n)
     return rediriger("/documents", "Demande et documents déposés supprimés.")
-
-
-# ---------------------------------------------------------------- tableau familles × demandes
-
-@routeur.get("-tableau")
-def tableau(request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
-    db, u = ctx.db, ctx.utilisateur
-    if not _equipe(ctx):
-        raise HTTPException(403)
-    annee = request.query_params.get("annee") or annee_courante(db)
-    cid = request.query_params.get("classe", "")
-    demandes = sorted(doc.demandes_visibles(db, u, annee), key=lambda d: d.date_limite)
-    cases: dict[tuple[int, int], list[doc.Ligne]] = {}
-    familles: dict[int, Famille] = {}
-    for d in demandes:
-        for lg in doc.filtrer(u, d, doc.lignes(db, d)):
-            if cid.isdigit() and int(cid) not in {e.classe_id for e in lg.famille.enfants if not e.ancien_eleve}:
-                continue
-            cases.setdefault((lg.famille.id, d.id), []).append(lg)
-            familles[lg.famille.id] = lg.famille
-    classes = db.scalars(select(Classe).order_by(Classe.ordre, Classe.nom)).all()
-    return page(request, ctx, "documents/tableau.html", demandes=demandes, familles=sorted(familles.values(), key=lambda f: f.nom.lower()),
-                cases=cases, classes=classes, cid=cid, annee=annee)

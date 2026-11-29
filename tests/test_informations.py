@@ -8,10 +8,9 @@ from __future__ import annotations
 import io
 from datetime import date, timedelta
 
+from conftest import session_db
 from PIL import Image
 from sqlalchemy import select
-
-from conftest import session_db
 
 from chivalet.models import Notification, Photo, Publication, Reponse, Utilisateur
 

@@ -13,10 +13,9 @@ import io
 import json
 from datetime import date, timedelta
 
+from conftest import session_db
 from openpyxl import load_workbook
 from sqlalchemy import func, select
-
-from conftest import session_db
 
 from chivalet.models import (
     Commission,

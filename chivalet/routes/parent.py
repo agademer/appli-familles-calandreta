@@ -9,8 +9,7 @@ from sqlalchemy import func, select
 
 from .. import mail, services
 from ..models import Invitation, Journal, Utilisateur, maintenant
-from ..services import Refus
-from ..web import Contexte, exige, formulaire, page, rediriger, texte
+from ..web import Contexte, exige, formulaire, page, rediriger, retour_si_refus, texte, trouver
 
 routeur = APIRouter(prefix="/parent")
 parent = exige("parent")
@@ -85,12 +84,9 @@ async def inviter(request: Request, ctx: Contexte = Depends(parent)) -> Response
         Invitation.famille_id == u.famille_id, Invitation.cree_le > maintenant() - timedelta(days=1)))
     if (recentes or 0) >= 5:
         return rediriger("/parent/famille", "Vous avez déjà envoyé plusieurs invitations aujourd'hui : réessayez demain.", "erreur")
-    try:
-        res = services.creer_invitation(db, u, texte(f, "email", 254), "parent", texte(f, "nom", 120), famille=u.famille)
-        db.commit()
-    except Refus as e:
-        db.rollback()
-        return rediriger("/parent/famille", str(e), "erreur")
+    retour_si_refus(request, "/parent/famille")
+    res = services.creer_invitation(db, u, texte(f, "email", 254), "parent", texte(f, "nom", 120), famille=u.famille)
+    db.commit()
     return rediriger("/parent/famille#invitations",
                      f"Invitation envoyée par mail à {res.invitation.email}. Vous pouvez aussi lui transmettre ce lien :",
                      lien=res.lien)
@@ -111,16 +107,11 @@ async def annuler_invitation(inv_id: int, request: Request, ctx: Contexte = Depe
 async def accueil_reponse(user_id: int, request: Request, ctx: Contexte = Depends(parent)) -> Response:
     f = await formulaire(request, ctx)
     db = ctx.db
-    demandeur = db.get(Utilisateur, user_id)
-    if not demandeur:
-        raise HTTPException(404)
+    demandeur = trouver(ctx, Utilisateur, user_id)
     accepter = texte(f, "reponse", 10) == "oui"
-    try:
-        services.repondre_accueil(db, ctx.utilisateur, demandeur, accepter)
-        db.commit()
-    except Refus as e:
-        db.rollback()
-        return rediriger("/parent/famille", str(e), "erreur")
+    retour_si_refus(request, "/parent/famille")
+    services.repondre_accueil(db, ctx.utilisateur, demandeur, accepter)
+    db.commit()
     return rediriger("/parent/famille", f"{demandeur.nom} fait maintenant partie de la famille." if accepter
                      else "Refus enregistré : le bureau et la direction sont prévenus.")
 

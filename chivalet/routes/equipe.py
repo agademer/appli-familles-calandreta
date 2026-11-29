@@ -1,14 +1,13 @@
 """L'équipe (bureau et direction) : comptes, rôles, enseignants, journal."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 from sqlalchemy import func, or_, select
 
 from .. import services
 from ..models import Classe, DemandeEnseignant, EnseignantClasse, Journal, RoleUtilisateur, Utilisateur
-from ..services import Refus
-from ..web import Contexte, entier, exige, formulaire, liste, page, rediriger, texte
+from ..web import Contexte, entier, exige, formulaire, liste, page, rediriger, retour_si_refus, texte, trouver
 
 routeur = APIRouter(prefix="/equipe")
 equipe = exige("bureau", "direction")
@@ -46,22 +45,17 @@ async def inviter_enseignant(request: Request, ctx: Contexte = Depends(bureau)) 
     db = ctx.db
     cid = entier(f, "classe")
     classe = db.get(Classe, cid) if cid else None
-    try:
-        res = services.creer_invitation(db, ctx.utilisateur, texte(f, "email", 254), "enseignant", texte(f, "nom", 120),
-                                        classe=classe)
-        db.commit()
-    except Refus as e:
-        db.rollback()
-        return rediriger("/equipe", str(e), "erreur")
+    retour_si_refus(request, "/equipe")
+    res = services.creer_invitation(db, ctx.utilisateur, texte(f, "email", 254), "enseignant", texte(f, "nom", 120),
+                                    classe=classe)
+    db.commit()
     return rediriger("/equipe", f"Invitation envoyée à {res.invitation.email}. La direction validera son accès après "
                      "l'inscription. Lien à transmettre si besoin :", lien=res.lien)
 
 
 @routeur.get("/comptes/{uid}")
 def compte(uid: int, request: Request, ctx: Contexte = Depends(equipe)) -> Response:
-    u = ctx.db.get(Utilisateur, uid)
-    if not u:
-        raise HTTPException(404)
+    u = trouver(ctx, Utilisateur, uid)
     journal = ctx.db.scalars(select(Journal).where(or_(Journal.utilisateur_id == u.id, Journal.detail.contains(u.email, autoescape=True)))
                              .order_by(Journal.id.desc()).limit(30)).all()
     return page(request, ctx, "equipe/compte.html", cible=u, classes=_classes(ctx), journal=journal,
@@ -72,9 +66,7 @@ def compte(uid: int, request: Request, ctx: Contexte = Depends(equipe)) -> Respo
 async def roles(uid: int, request: Request, ctx: Contexte = Depends(equipe)) -> Response:
     f = await formulaire(request, ctx)
     db = ctx.db
-    u = db.get(Utilisateur, uid)
-    if not u:
-        raise HTTPException(404)
+    u = trouver(ctx, Utilisateur, uid)
     voulus = set(liste(f, "roles"))
     classes = {int(c) for c in liste(f, "classes") if c.isdigit()}
     # la direction ne voit pas forcément la case « bureau » : on garde ce qui n'est pas de son ressort
@@ -82,12 +74,9 @@ async def roles(uid: int, request: Request, ctx: Contexte = Depends(equipe)) -> 
         voulus.add("bureau")
     if not ctx.utilisateur.a_role("direction") and u.a_role("direction"):
         voulus.add("direction")
-    try:
-        changements = services.changer_roles(db, ctx.utilisateur, u, voulus, classes, texte(f, "fonction", 80))
-        db.commit()
-    except Refus as e:
-        db.rollback()
-        return rediriger(f"/equipe/comptes/{uid}", str(e), "erreur")
+    retour_si_refus(request, f"/equipe/comptes/{uid}")
+    changements = services.changer_roles(db, ctx.utilisateur, u, voulus, classes, texte(f, "fonction", 80))
+    db.commit()
     return rediriger(f"/equipe/comptes/{uid}", ("Changements : " + " ; ".join(changements) + ".") if changements
                      else "Rien n'a changé.", "succes" if changements else "info")
 
@@ -95,16 +84,11 @@ async def roles(uid: int, request: Request, ctx: Contexte = Depends(equipe)) -> 
 @routeur.post("/comptes/{uid}/actif")
 async def activer(uid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
     f = await formulaire(request, ctx)
-    u = ctx.db.get(Utilisateur, uid)
-    if not u:
-        raise HTTPException(404)
+    u = trouver(ctx, Utilisateur, uid)
     actif = texte(f, "actif", 3) == "oui"
-    try:
-        services.activer_compte(ctx.db, ctx.utilisateur, u, actif)
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/equipe/comptes/{uid}", str(e), "erreur")
+    retour_si_refus(request, f"/equipe/comptes/{uid}")
+    services.activer_compte(ctx.db, ctx.utilisateur, u, actif)
+    ctx.db.commit()
     return rediriger(f"/equipe/comptes/{uid}", "Compte réactivé." if actif else "Compte désactivé : il ne peut plus se connecter.")
 
 
@@ -112,9 +96,7 @@ async def activer(uid: int, request: Request, ctx: Contexte = Depends(bureau)) -
 async def renommer(uid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
     """Le nom affiché se change par le bureau (il signe les messages envoyés aux autres parents)."""
     f = await formulaire(request, ctx)
-    u = ctx.db.get(Utilisateur, uid)
-    if not u:
-        raise HTTPException(404)
+    u = trouver(ctx, Utilisateur, uid)
     nom = " ".join(texte(f, "nom", 120).split())
     if len(nom) < 2:
         return rediriger(f"/equipe/comptes/{uid}", "Nom trop court.", "erreur")

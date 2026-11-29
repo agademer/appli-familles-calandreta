@@ -45,9 +45,10 @@ def _demarrer(args: argparse.Namespace) -> None:
 
     r = reglages()
     mettre_a_jour_base()
+    from sqlalchemy import select
+
     from .db import nouvelle_session
     from .models import RoleUtilisateur
-    from sqlalchemy import select
 
     with nouvelle_session() as db:
         if not db.scalar(select(RoleUtilisateur).limit(1)):

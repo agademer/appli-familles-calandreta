@@ -22,13 +22,13 @@ Administration Alwaysdata, **Environnement → Python** : choisir une version r�
 
 ## 3. Déposer le code
 
-Envoyer le zip `appli-chivalet-1.5.0.zip` sur le compte (onglet Fichiers de l'administration, ou SFTP), puis dans un
+Envoyer le zip `appli-chivalet-1.5.1.zip` sur le compte (onglet Fichiers de l'administration, ou SFTP), puis dans un
 terminal SSH (administration → Accès distant → SSH, ou `ssh <compte>@ssh-<compte>.alwaysdata.net`) :
 
 ```
 cd ~
-unzip appli-chivalet-1.5.0.zip            # crée le dossier appli-chivalet-1.5.0
-mv appli-chivalet-1.5.0 chivalet
+unzip appli-chivalet-1.5.1.zip            # crée le dossier appli-chivalet-1.5.1
+mv appli-chivalet-1.5.1 chivalet
 cd chivalet
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip

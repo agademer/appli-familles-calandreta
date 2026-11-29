@@ -14,8 +14,7 @@ from .. import annees, paiements
 from .. import documents as doc
 from ..db import get_db
 from ..models import NIVEAUX, Demande, Famille, Paiement
-from ..services import Refus
-from ..web import Contexte, date_fr, date_heure_fr, entier, exige, formulaire, page, rediriger, texte
+from ..web import Contexte, date_fr, date_heure_fr, entier, exige, formulaire, page, rediriger, retour_si_refus, texte
 
 routeur = APIRouter()
 bureau = exige("bureau")
@@ -62,12 +61,9 @@ async def rattacher(pid: int, request: Request, ctx: Contexte = Depends(bureau))
     fam = db.get(Famille, entier(f, "famille") or 0)
     if not p or not d or not fam:
         return rediriger("/bureau/paiements", "Choisissez la demande et la famille.", "erreur")
-    try:
-        paiements.rattacher(db, ctx.utilisateur, p, d, fam)
-        db.commit()
-    except Refus as e:
-        db.rollback()
-        return rediriger("/bureau/paiements", str(e), "erreur")
+    retour_si_refus(request, "/bureau/paiements")
+    paiements.rattacher(db, ctx.utilisateur, p, d, fam)
+    db.commit()
     return rediriger("/bureau/paiements", f"Paiement rattaché à la famille {fam.nom}.")
 
 
@@ -90,12 +86,9 @@ async def passer(request: Request, ctx: Contexte = Depends(bureau)) -> Response:
     for cle, v in f.items():
         if cle.startswith("e_") and cle[2:].isdigit() and isinstance(v, str) and (v in NIVEAUX or v == "out"):
             choix[int(cle[2:])] = v
-    try:
-        bilan, a_effacer = annees.passer(db, ctx.utilisateur, choix, texte(f, "confirmation", 9))
-        db.commit()
-    except Refus as e:
-        db.rollback()
-        return rediriger("/bureau/annee", str(e), "erreur")
+    retour_si_refus(request, "/bureau/annee")
+    bilan, a_effacer = annees.passer(db, ctx.utilisateur, choix, texte(f, "confirmation", 9))
+    db.commit()
     annees.effacer(a_effacer)
     return rediriger("/bureau/inscriptions" if bilan.a_placer else "/bureau",
                      f"Bienvenue en {bilan.annee} ! {bilan.montent} enfant(s) passent au niveau suivant, {bilan.redoublent} restent, "

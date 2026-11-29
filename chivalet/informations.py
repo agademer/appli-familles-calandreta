@@ -11,20 +11,8 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from . import photos
-from .models import (
-    REPONSES,
-    TYPES_PUBLICATION,
-    Classe,
-    Enfant,
-    Famille,
-    Photo,
-    Publication,
-    Reponse,
-    Utilisateur,
-    maintenant,
-)
+from .models import REPONSES, TYPES_PUBLICATION, Classe, Enfant, Famille, Photo, Publication, Reponse, Utilisateur, maintenant
 from .services import Refus, journaliser, notifier
-
 
 # ---------------------------------------------------------------- qui voit quoi
 

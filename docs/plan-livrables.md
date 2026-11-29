@@ -75,6 +75,11 @@ propres heures. **Reprise des données** : commande `importer-heures` (dossier `
   navigateurs), rattachement du deuxième parent par l'enfant (sans dévoiler si l'enfant existe ; 3 essais par jour),
   fusion de deux fiches famille, interface en occitan (première version, à faire relire), mémo par rôle, fiche pour la
   relecture de sécurité extérieure (`relecture-securite.md`). 86 tests.
+- 27 nov. 2026 : v1.5.1, rangement du code demandé par Paul, sans rien changer à l'appli : règles découpées par sujet
+  (`services/`, `documents/`, `heures/`, `models/`), pages des heures et du bureau en plusieurs fichiers, aucun fichier
+  de plus de 310 lignes (avant : jusqu'à 780), longues fonctions découpées en étapes nommées, refus des règles traités une seule fois pour
+  toute l'appli (`retour_si_refus`), test qui ouvre toutes les pages de chaque rôle. 91 tests. Prochaine étape :
+  l'habillage « vraie appli » (onglets en bas, cartes, panneaux, charte), sans toucher au moteur.
 
 ## Ce qu'il reste avant d'ouvrir aux familles
 

@@ -9,9 +9,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from sqlalchemy import select
-
 from conftest import dernier_lien, session_db
+from sqlalchemy import select
 
 from chivalet.models import Enfant, Invitation, Mail, Utilisateur, maintenant
 

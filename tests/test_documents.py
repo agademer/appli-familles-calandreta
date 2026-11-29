@@ -11,11 +11,10 @@ import io
 import zipfile
 from datetime import date, timedelta
 
+from conftest import session_db
 from fpdf import FPDF
 from pypdf import PdfReader
 from sqlalchemy import select
-
-from conftest import session_db
 
 from chivalet.models import Demande, Depot, FichierDepot, Journal, Notification, Relance, Utilisateur
 

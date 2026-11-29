@@ -1,18 +1,18 @@
-"""Espace bureau : familles, inscriptions, invitations, classes, mails."""
-from __future__ import annotations
+"""Espace bureau : tableau de bord, inscriptions à valider, invitations, classes, mails envoyés.
 
-from datetime import date
+Les familles sont dans bureau_familles.py.
+"""
+from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
-from sqlalchemy import func, or_, select
-from sqlalchemy.orm import selectinload
+from sqlalchemy import func, select
 
 from .. import services
 from ..models import NIVEAUX, Classe, Demande, Depot, Enfant, Famille, Invitation, Mail, Paiement, Utilisateur, maintenant
 from ..securite import normaliser_email
 from ..services import Refus
-from ..web import Contexte, entier, exige, formulaire, liste, page, rediriger, texte
+from ..web import Contexte, entier, exige, formulaire, liste, page, rediriger, retour_si_refus, texte, trouver
 
 routeur = APIRouter(prefix="/bureau")
 bureau = exige("bureau")
@@ -23,10 +23,7 @@ def _classes(ctx: Contexte) -> list[Classe]:
 
 
 def _famille(ctx: Contexte, fid: int) -> Famille:
-    f = ctx.db.get(Famille, fid)
-    if not f:
-        raise HTTPException(404, "Famille introuvable.")
-    return f
+    return trouver(ctx, Famille, fid, "Famille introuvable.")
 
 
 def _classe_ou_rien(ctx: Contexte, cid: int | None) -> Classe | None:
@@ -55,207 +52,6 @@ def tableau(request: Request, ctx: Contexte = Depends(bureau)) -> Response:
     chiffres["annee"] = annee_courante(db)
     return page(request, ctx, "bureau/tableau.html", chiffres=chiffres, retards=services.accueils_en_retard(db),
                 classes=_classes(ctx))
-
-
-# ---------------------------------------------------------------- familles
-
-@routeur.get("/familles")
-def familles(request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    q = (request.query_params.get("q") or "").strip()[:80]
-    classe_id = request.query_params.get("classe") or ""
-    requete = select(Famille).options(selectinload(Famille.enfants), selectinload(Famille.parents)).order_by(Famille.nom)
-    if q:
-        motif = f"%{q.lower()}%"
-        requete = requete.where(or_(
-            func.lower(Famille.nom).like(motif),
-            Famille.id.in_(select(Enfant.famille_id).where(func.lower(Enfant.prenom).like(motif))),
-            Famille.id.in_(select(Utilisateur.famille_id).where(or_(func.lower(Utilisateur.nom).like(motif),
-                                                                    Utilisateur.email.like(motif)))),
-        ))
-    if classe_id == "aucune":
-        requete = requete.where(Famille.id.in_(select(Enfant.famille_id).where(Enfant.classe_id.is_(None))))
-    elif classe_id.isdigit():
-        requete = requete.where(Famille.id.in_(select(Enfant.famille_id).where(Enfant.classe_id == int(classe_id))))
-    return page(request, ctx, "bureau/familles.html", familles=ctx.db.scalars(requete).all(), q=q,
-                classe_id=classe_id, classes=_classes(ctx))
-
-
-@routeur.get("/familles/nouvelle")
-def nouvelle_famille(request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    return page(request, ctx, "bureau/famille_nouvelle.html")
-
-
-@routeur.post("/familles/nouvelle")
-async def creer_famille(request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    """Famille créée par le bureau (sans compte) : on invite ensuite les parents depuis sa fiche."""
-    f = await formulaire(request, ctx)
-    nom = " ".join(texte(f, "nom", 120).split())
-    if len(nom) < 2:
-        return rediriger("/bureau/familles/nouvelle", "Indiquez le nom de la famille.", "erreur")
-    fam = Famille(nom=nom)
-    ctx.db.add(fam)
-    services.journaliser(ctx.db, ctx.utilisateur, "famille créée", nom)
-    ctx.db.commit()
-    return rediriger(f"/bureau/familles/{fam.id}", "Famille créée. Ajoutez ses enfants et invitez ses parents.")
-
-
-@routeur.get("/familles/{fid}")
-def fiche_famille(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    f = _famille(ctx, fid)
-    db = ctx.db
-    attente = db.scalars(select(Utilisateur).where(Utilisateur.famille_attente_id == f.id)).all()
-    invitations = db.scalars(select(Invitation).where(
-        Invitation.famille_id == f.id, Invitation.utilisee_le.is_(None), Invitation.annulee.is_(False),
-        Invitation.expire_le > maintenant())).all()
-    doublons = {e.id: services.doublons_possibles(db, e) for e in f.enfants}
-    from .. import documents as doc
-    from ..annees import annee_courante
-
-    docs = [(d, doc.lignes(db, d, [f])) for d in doc.demandes_de_la_famille(db, f, annee_courante(db))]
-    autres = db.scalars(select(Famille).where(Famille.id != f.id).order_by(Famille.nom)).all()
-    suggerees = {d.famille_id for ds in doublons.values() for d in ds}
-    return page(request, ctx, "bureau/famille.html", famille=f, attente=attente, invitations=invitations,
-                doublons=doublons, classes=_classes(ctx), docs=docs, autres=autres, suggerees=suggerees)
-
-
-@routeur.post("/familles/{fid}")
-async def modifier_famille(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    f = await formulaire(request, ctx)
-    fam = _famille(ctx, fid)
-    nom = " ".join(texte(f, "nom", 120).split())
-    if len(nom) < 2:
-        return rediriger(f"/bureau/familles/{fid}", "Indiquez le nom de la famille.", "erreur")
-    changements = []
-    if nom != fam.nom:
-        changements.append(f"nom : {fam.nom} → {nom}")
-        fam.nom = nom
-    cu = texte(f, "contact_urgence", 200)
-    if cu != fam.contact_urgence:
-        changements.append("contact d'urgence")
-        fam.contact_urgence = cu
-    di = texte(f, "droit_image", 10) or None
-    if di in (None, "autorise", "refuse") and di != fam.droit_image:
-        changements.append("droit à l'image")
-        fam.droit_image = di
-    if changements:
-        services.journaliser(ctx.db, ctx.utilisateur, "famille modifiée", f"{fam.nom} : " + ", ".join(changements))
-        services.prevenir_famille(ctx.db, fam, "Votre famille a été mise à jour",
-                                  f"{ctx.utilisateur.nom} (bureau) a modifié les informations de votre famille : "
-                                  + ", ".join(changements) + ".\nSi quelque chose ne va pas, utilisez « Demander une "
-                                  f"modification » : {services.lien('/parent/famille')}")
-    ctx.db.commit()
-    return rediriger(f"/bureau/familles/{fid}", "Enregistré.")
-
-
-def _lire_enfant(f: dict, ctx: Contexte) -> tuple[str, str, date | None, Classe | None]:
-    prenom = " ".join(texte(f, "prenom", 80).split())
-    niveau = texte(f, "niveau", 4)
-    if not prenom or niveau not in NIVEAUX:
-        raise Refus("Indiquez le prénom et le niveau.")
-    brut = texte(f, "date_naissance", 10)
-    d = None
-    if brut:
-        try:
-            d = date.fromisoformat(brut)
-        except ValueError as e:
-            raise Refus("Date de naissance incorrecte.") from e
-    return prenom, niveau, d, _classe_ou_rien(ctx, entier(f, "classe"))
-
-
-@routeur.post("/familles/{fid}/enfants")
-async def ajouter_enfant(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    f = await formulaire(request, ctx)
-    fam = _famille(ctx, fid)
-    try:
-        prenom, niveau, d, classe = _lire_enfant(f, ctx)
-    except Refus as e:
-        return rediriger(f"/bureau/familles/{fid}", str(e), "erreur")
-    ctx.db.add(Enfant(prenom=prenom, niveau=niveau, date_naissance=d, classe_id=classe.id if classe else None, famille_id=fam.id))
-    services.journaliser(ctx.db, ctx.utilisateur, "enfant ajouté", f"{prenom} · famille {fam.nom}")
-    ctx.db.commit()
-    return rediriger(f"/bureau/familles/{fid}", f"{prenom} ajouté.")
-
-
-@routeur.post("/enfants/{eid}")
-async def modifier_enfant(eid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    f = await formulaire(request, ctx)
-    e = ctx.db.get(Enfant, eid)
-    if not e:
-        raise HTTPException(404)
-    if texte(f, "action", 12) == "supprimer":
-        services.journaliser(ctx.db, ctx.utilisateur, "enfant supprimé", f"{e.prenom} · famille {e.famille.nom}")
-        fid = e.famille_id
-        ctx.db.delete(e)
-        ctx.db.commit()
-        return rediriger(f"/bureau/familles/{fid}", "Enfant supprimé.")
-    try:
-        e.prenom, e.niveau, e.date_naissance, classe = _lire_enfant(f, ctx)
-    except Refus as err:
-        return rediriger(f"/bureau/familles/{e.famille_id}", str(err), "erreur")
-    e.classe_id = classe.id if classe else None
-    e.ancien_eleve = bool(f.get("ancien_eleve"))
-    services.journaliser(ctx.db, ctx.utilisateur, "enfant modifié", f"{e.prenom} · famille {e.famille.nom}")
-    ctx.db.commit()
-    return rediriger(f"/bureau/familles/{e.famille_id}", "Enregistré.")
-
-
-@routeur.post("/familles/{fid}/inviter")
-async def inviter_parent(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    f = await formulaire(request, ctx)
-    fam = _famille(ctx, fid)
-    try:
-        res = services.creer_invitation(ctx.db, ctx.utilisateur, texte(f, "email", 254), "parent", texte(f, "nom", 120), famille=fam)
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/bureau/familles/{fid}", str(e), "erreur")
-    return rediriger(f"/bureau/familles/{fid}", f"Invitation envoyée à {res.invitation.email}. Lien à transmettre si besoin :",
-                     lien=res.lien)
-
-
-@routeur.post("/familles/{fid}/retirer/{uid}")
-async def retirer_parent(fid: int, uid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    await formulaire(request, ctx)
-    u = ctx.db.get(Utilisateur, uid)
-    if not u or u.famille_id != fid:
-        raise HTTPException(404)
-    try:
-        services.retirer_de_la_famille(ctx.db, ctx.utilisateur, u)
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/bureau/familles/{fid}", str(e), "erreur")
-    return rediriger(f"/bureau/familles/{fid}", f"{u.nom} ne voit plus les informations de la famille.")
-
-
-@routeur.post("/familles/{fid}/supprimer")
-async def supprimer_famille(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    f = await formulaire(request, ctx)
-    fam = _famille(ctx, fid)
-    try:
-        sup, gardes = services.supprimer_famille(ctx.db, ctx.utilisateur, fam, texte(f, "confirmation", 120))
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/bureau/familles/{fid}", str(e), "erreur")
-    return rediriger("/bureau/familles", f"Famille supprimée ({sup} compte(s) supprimé(s), {gardes} compte(s) de l'équipe gardé(s)).")
-
-
-@routeur.post("/familles/{fid}/fusionner")
-async def fusionner(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
-    """Doublon : la fiche ouverte (fid) est gardée, l'autre y est réunie puis supprimée."""
-    f = await formulaire(request, ctx)
-    garder = _famille(ctx, fid)
-    autre = ctx.db.get(Famille, entier(f, "autre") or 0)
-    if autre is None:
-        return rediriger(f"/bureau/familles/{fid}", "Choisissez la famille en double.", "erreur")
-    try:
-        nom = services.fusionner_familles(ctx.db, ctx.utilisateur, garder, autre, texte(f, "confirmation", 120))
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/bureau/familles/{fid}", str(e), "erreur")
-    return rediriger(f"/bureau/familles/{fid}", f"Fiches réunies : « {nom} » fait maintenant partie de cette famille.")
 
 
 # ---------------------------------------------------------------- inscriptions à valider
@@ -345,16 +141,11 @@ async def creer_invitations(request: Request, ctx: Contexte = Depends(bureau)) -
 async def gerer_invitation(iid: int, request: Request, ctx: Contexte = Depends(bureau)) -> Response:
     f = await formulaire(request, ctx)
     db = ctx.db
-    inv = db.get(Invitation, iid)
-    if not inv:
-        raise HTTPException(404)
+    inv = trouver(ctx, Invitation, iid)
     if texte(f, "action", 10) == "renvoyer":
-        try:
-            res = services.creer_invitation(db, ctx.utilisateur, inv.email, inv.type, inv.nom, famille=inv.famille, classe=inv.classe)
-            db.commit()
-        except Refus as e:
-            db.rollback()
-            return rediriger("/bureau/invitations", str(e), "erreur")
+        retour_si_refus(request, "/bureau/invitations")
+        res = services.creer_invitation(db, ctx.utilisateur, inv.email, inv.type, inv.nom, famille=inv.famille, classe=inv.classe)
+        db.commit()
         return rediriger("/bureau/invitations", f"Nouvelle invitation envoyée à {inv.email} (l'ancien lien ne marche plus).",
                          lien=res.lien)
     inv.annulee = True

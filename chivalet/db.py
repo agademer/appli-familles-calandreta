@@ -45,6 +45,9 @@ def get_db() -> Iterator[Session]:
     db = nouvelle_session()
     try:
         yield db
+    except Exception:
+        db.rollback()  # action refusée ou erreur : rien de ce qui n'est pas enregistré ne reste
+        raise
     finally:
         db.close()
 

@@ -11,7 +11,7 @@ from .. import informations as info
 from .. import photos
 from ..models import REPONSES, TYPES_PUBLICATION, Notification, Photo, Publication
 from ..services import Refus
-from ..web import Contexte, connecte, fichiers, formulaire, liste, page, rediriger, texte
+from ..web import Contexte, connecte, fichiers, formulaire, liste, page, rediriger, retour_si_refus, texte
 
 routeur = APIRouter()
 PAR_PAGE = 20
@@ -81,12 +81,9 @@ def detail(pid: int, request: Request, ctx: Contexte = Depends(_avec_espace)) ->
 async def repondre(pid: int, request: Request, ctx: Contexte = Depends(_avec_espace)) -> Response:
     f = await formulaire(request, ctx)
     pub = _publication(ctx, pid)
-    try:
-        info.repondre(ctx.db, ctx.utilisateur, pub, texte(f, "reponse", 5) == "oui")
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/nouvelles/{pid}", str(e), "erreur")
+    retour_si_refus(request, f"/nouvelles/{pid}")
+    info.repondre(ctx.db, ctx.utilisateur, pub, texte(f, "reponse", 5) == "oui")
+    ctx.db.commit()
     retour = texte(f, "retour", 40)
     return rediriger(retour if retour.startswith("/") and not retour.startswith("//") else f"/nouvelles/{pid}",
                      "Réponse enregistrée.")
@@ -167,12 +164,9 @@ async def modifier(pid: int, request: Request, ctx: Contexte = Depends(_avec_esp
 async def supprimer(pid: int, request: Request, ctx: Contexte = Depends(_avec_espace)) -> Response:
     await formulaire(request, ctx)
     pub = _publication(ctx, pid)
-    try:
-        a_effacer = info.supprimer(ctx.db, ctx.utilisateur, pub)
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger(f"/nouvelles/{pid}", str(e), "erreur")
+    retour_si_refus(request, f"/nouvelles/{pid}")
+    a_effacer = info.supprimer(ctx.db, ctx.utilisateur, pub)
+    ctx.db.commit()
     for n in a_effacer:
         photos.supprimer(n)
     return rediriger("/nouvelles", "Publication supprimée.")

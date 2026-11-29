@@ -8,7 +8,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 
 from .. import services
-from ..models import TentativeConnexion, Utilisateur, maintenant
+from ..models import DemandeEnseignant, TentativeConnexion, Utilisateur, maintenant
 from ..securite import EMPREINTE_FACTICE, normaliser_email, verifier_mot_de_passe
 from ..services import Refus
 from ..web import (
@@ -22,6 +22,7 @@ from ..web import (
     ouvrir_session,
     page,
     rediriger,
+    retour_si_refus,
     texte,
 )
 
@@ -98,7 +99,7 @@ def attente(request: Request, ctx: Contexte = Depends(connecte)) -> Response:
         return rediriger("/")
     db = ctx.db
     u = ctx.utilisateur
-    enseignant = db.get(services.DemandeEnseignant, u.id) is not None if u else False
+    enseignant = db.get(DemandeEnseignant, u.id) is not None if u else False
     return page(request, ctx, "public/attente.html", enseignant=enseignant)
 
 
@@ -127,12 +128,9 @@ def _date_ou_rien(v: str):
 async def rattachement(request: Request, ctx: Contexte = Depends(connecte)) -> Response:
     """Compte sans famille : rejoindre la famille de son enfant (un parent de la famille confirme)."""
     f = await formulaire(request, ctx)
-    try:
-        services.demander_rattachement(ctx.db, ctx.utilisateur, texte(f, "prenom", 80), _date_ou_rien(texte(f, "naissance", 10)))
-        ctx.db.commit()
-    except Refus as e:
-        ctx.db.rollback()
-        return rediriger("/attente", str(e), "erreur")
+    retour_si_refus(request, "/attente")
+    services.demander_rattachement(ctx.db, ctx.utilisateur, texte(f, "prenom", 80), _date_ou_rien(texte(f, "naissance", 10)))
+    ctx.db.commit()
     return rediriger("/attente", "Demande transmise : un parent de la famille ou le bureau va la confirmer.")
 
 

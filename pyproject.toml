@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "appli-chivalet"
-version = "1.5.0"
+version = "1.5.1"
 description = "L'appli des familles de la Calandreta Dau Chivalet"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -43,3 +43,9 @@ chivalet = [
     "migrations/*.py",
     "migrations/versions/*.py",
 ]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = false

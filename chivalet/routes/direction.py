@@ -1,15 +1,14 @@
 """Espaces direction et enseignant."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from .. import services
 from ..models import Classe, Enfant, Famille, Utilisateur
-from ..services import Refus
-from ..web import Contexte, exige, formulaire, page, rediriger, texte
+from ..web import Contexte, exige, formulaire, page, rediriger, retour_si_refus, texte, trouver
 
 routeur = APIRouter()
 direction = exige("direction")
@@ -35,16 +34,11 @@ def validations(request: Request, ctx: Contexte = Depends(direction)) -> Respons
 async def valider(uid: int, request: Request, ctx: Contexte = Depends(direction)) -> Response:
     f = await formulaire(request, ctx)
     db = ctx.db
-    u = db.get(Utilisateur, uid)
-    if not u:
-        raise HTTPException(404)
+    u = trouver(ctx, Utilisateur, uid)
     accepter = texte(f, "reponse", 5) == "oui"
-    try:
-        services.valider_enseignant(db, ctx.utilisateur, u, accepter)
-        db.commit()
-    except Refus as e:
-        db.rollback()
-        return rediriger("/direction", str(e), "erreur")
+    retour_si_refus(request, "/direction")
+    services.valider_enseignant(db, ctx.utilisateur, u, accepter)
+    db.commit()
     return rediriger("/direction", f"{u.nom} : accès validé." if accepter else f"{u.nom} : demande refusée.")
 
 
