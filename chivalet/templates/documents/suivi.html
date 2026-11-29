@@ -17,25 +17,30 @@
 {% if d.sante and moi.a_role("bureau") and not moi.a_role("direction") %}<div class="alert alert-info alerte-perso petit">Données de santé : le bureau voit qui a rendu le document, mais ne peut pas l'ouvrir. L'enseignant de la classe et la direction le vérifient.</div>{% endif %}
 
 <div class="row g-2 mb-3">
-  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="chiffre">{{ compte.complets }}/{{ compte.total }}</div><div class="petit doux">validés ou rendus</div></div></div></div>
-  <div class="col-6 col-md-3"><a class="tuile" href="?statut=recu"><div class="card"><div class="card-body py-2"><div class="chiffre">{{ compte.a_verifier }}</div><div class="petit doux">à vérifier</div></div></div></a></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="chiffre">{{ compte.complets }}/{{ compte.total }}</div><div class="petit doux">{{ "payés" if d.type == "paiement" else "validés ou rendus" }}</div></div></div></div>
+  {% if d.type != "paiement" %}<div class="col-6 col-md-3"><a class="tuile" href="?statut=recu"><div class="card"><div class="card-body py-2"><div class="chiffre">{{ compte.a_verifier }}</div><div class="petit doux">à vérifier</div></div></div></a></div>{% endif %}
   <div class="col-6 col-md-3"><a class="tuile" href="?statut=manquants"><div class="card"><div class="card-body py-2"><div class="chiffre {% if compte.manquants %}text-danger{% endif %}">{{ compte.manquants }}</div><div class="petit doux">manquants (dont à refaire)</div></div></div></a></div>
-  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2 petit">
+  {% if d.type != "paiement" %}<div class="col-6 col-md-3"><div class="card"><div class="card-body py-2 petit">
     {% if d.archive_le %}Archivé sur papier le {{ d.archive_le|date_fr }}{% if nouveaux %}<br><strong class="text-danger">{{ nouveaux }} arrivé{{ 's' if nouveaux > 1 }} depuis</strong>{% endif %}{% else %}Pas encore archivé sur papier{% endif %}
-  </div></div></div>
+  </div></div></div>{% endif %}
 </div>
 
+{% if d.type == "paiement" %}<p class="petit">Paiement de <strong>{{ d.montant }}</strong> · <a href="{{ d.lien_paiement }}" target="_blank" rel="noopener noreferrer">formulaire HelloAsso</a> · <a href="/bureau/paiements">paiements reçus et à rattacher</a></p>{% endif %}
 <div class="d-flex flex-wrap gap-2 mb-3">
   <form method="post" action="/documents/{{ d.id }}/relancer"><input type="hidden" name="csrf" value="{{ csrf }}">
     <button class="btn btn-sm btn-primary" type="submit" data-confirmer="Prévenir toutes les familles à qui il manque ce document ?" {% if not compte.manquants %}disabled{% endif %}><i class="bi bi-bell" aria-hidden="true"></i> Relancer les {{ compte.manquants }} manquant(s)</button></form>
+  <a class="btn btn-sm btn-outline-secondary" href="/documents/{{ d.id }}/export.xlsx"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel</a>
+  {% if d.type != "paiement" %}
   <a class="btn btn-sm btn-outline-primary" href="/documents/{{ d.id }}/pdf" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i> Tout imprimer</a>
   <a class="btn btn-sm btn-outline-primary" href="/documents/{{ d.id }}/zip"><i class="bi bi-file-zip" aria-hidden="true"></i> Tous les fichiers</a>
   <form method="post" action="/documents/{{ d.id }}/archiver"><input type="hidden" name="csrf" value="{{ csrf }}">
     <button class="btn btn-sm btn-outline-secondary" type="submit" data-confirmer="Noter que les documents sont imprimés et rangés aujourd'hui ?"><i class="bi bi-archive" aria-hidden="true"></i> Marquer comme archivé sur papier</button></form>
+  {% endif %}
 </div>
 
 <nav class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtrer">
-  {% for code, nom in [("", "Tout"), ("manquants", "Manquants"), ("recu", "À vérifier"), ("refaire", "À refaire"), ("valide", "Validés"), ("rendu", "Rendus")] %}
+  {% set filtres = [("", "Tout"), ("manquants", "Manquants"), ("paye", "Payés")] if d.type == "paiement" else [("", "Tout"), ("manquants", "Manquants"), ("recu", "À vérifier"), ("refaire", "À refaire"), ("valide", "Validés"), ("rendu", "Rendus")] %}
+  {% for code, nom in filtres %}
   <a class="btn btn-sm {{ 'btn-primary' if filtre == code else 'btn-outline-secondary' }}" href="/documents/{{ d.id }}{{ ('?statut=' ~ code) if code }}">{{ nom }}</a>{% endfor %}
 </nav>
 <div class="card"><div class="list-group list-group-flush">
@@ -43,11 +48,12 @@
   <div class="list-group-item" id="f{{ lg.famille.id }}">
     <div class="d-flex flex-wrap align-items-center gap-2">
       <div class="flex-grow-1"><strong>{{ lg.nom }}</strong>
-        {% if lg.depot %}<div class="petit doux">Déposé le {{ lg.depot.depose_le|date_heure_fr }} par {{ lg.depot.depose_par }}{% if lg.depot.traite_le %} · traité par {{ lg.depot.traite_par }}{% endif %}</div>{% endif %}
+        {% if lg.depot and d.type == "paiement" %}<div class="petit doux">Payé le {{ lg.depot.depose_le|date_fr }} · {{ lg.depot.moyen_paiement }} · noté par {{ lg.depot.depose_par }}</div>
+        {% elif lg.depot %}<div class="petit doux">Déposé le {{ lg.depot.depose_le|date_heure_fr }} par {{ lg.depot.depose_par }}{% if lg.depot.traite_le %} · traité par {{ lg.depot.traite_par }}{% endif %}</div>{% endif %}
         {% if lg.statut == "refaire" %}<div class="petit text-danger">À refaire : {{ lg.depot.motif }}</div>{% endif %}</div>
       {{ pastille(lg.statut) }}
     </div>
-    {% if lg.depot and ouvrir[lg.cle] %}
+    {% if lg.depot and ouvrir[lg.cle] and d.type != "paiement" %}
     <div class="mt-1">{% for f in lg.depot.fichiers %}<a class="btn btn-sm btn-outline-secondary me-1 mb-1" href="/documents/fichier/{{ f.id }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark{{ '-pdf' if f.type == 'application/pdf' else '-image' }}" aria-hidden="true"></i> {{ f.nom }}</a>{% endfor %}
       <a class="btn btn-sm btn-link" href="/documents/{{ d.id }}/pdf?depot={{ lg.depot.id }}" target="_blank" rel="noopener">Imprimer</a></div>
     {% endif %}
@@ -67,7 +73,17 @@
       <form method="post" action="/documents/{{ d.id }}/relancer"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="famille" value="{{ lg.famille.id }}">
         <button class="btn btn-sm btn-outline-secondary" type="submit">Relancer</button></form>
       {% endif %}
-      {% if moi.a_role("bureau") and espace == "bureau" and lg.statut != "valide" %}
+      {% if d.type == "paiement" and moi.a_role("bureau") %}
+        {% if lg.statut == "paye" %}
+        <form method="post" action="/documents/{{ d.id }}/payee"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="famille" value="{{ lg.famille.id }}">
+          <button class="btn btn-sm btn-link text-danger" name="action" value="annuler" type="submit" data-confirmer="Retirer ce paiement (noté par erreur) ?">Retirer le paiement</button></form>
+        {% else %}
+        <form method="post" action="/documents/{{ d.id }}/payee" class="d-flex gap-1"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="famille" value="{{ lg.famille.id }}">
+          <label class="visually-hidden" for="moyen{{ lg.cle }}">Moyen</label>
+          <select class="form-select form-select-sm w-auto" id="moyen{{ lg.cle }}" name="moyen">{% for m in MOYENS %}<option>{{ m }}</option>{% endfor %}</select>
+          <button class="btn btn-sm btn-outline-primary" type="submit">Marquer comme payée</button></form>
+        {% endif %}
+      {% elif moi.a_role("bureau") and espace == "bureau" and lg.statut != "valide" %}
       <details><summary class="btn btn-sm btn-link">Déposer pour la famille…</summary>
         <form method="post" action="/documents/{{ d.id }}/deposer" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 mt-2">
           <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="famille" value="{{ lg.famille.id }}">

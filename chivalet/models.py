@@ -326,8 +326,9 @@ STATUTS = {
     "valide": "Validé",
     "rendu": "Rendu",
     "refaire": "À refaire",
+    "paye": "Payée",
 }
-STATUTS_OK = {"valide", "rendu"}  # rien à faire pour la famille ; « recu » : déposé, en attente de vérification
+STATUTS_OK = {"valide", "rendu", "paye"}  # rien à faire pour la famille ; « recu » : déposé, en attente de vérification
 
 
 def annee_scolaire(d: date | None = None) -> str:
@@ -350,6 +351,7 @@ class Demande(Base):
 
     __tablename__ = "demandes"
     id: Mapped[int] = mapped_column(primary_key=True)
+    type: Mapped[str] = mapped_column(String(10), default="document", server_default="document")  # document / paiement
     titre: Mapped[str] = mapped_column(String(160))
     explication: Mapped[str] = mapped_column(Text, default="")
     date_limite: Mapped[date] = mapped_column(Date, index=True)
@@ -366,6 +368,8 @@ class Demande(Base):
     auteur_nom: Mapped[str] = mapped_column(String(160), default="")
     cree_le: Mapped[datetime] = mapped_column(DateTime, default=maintenant)
     archive_le: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # « archivé sur papier »
+    montant: Mapped[str] = mapped_column(String(20), default="", server_default="")  # paiement : « 25 € »
+    lien_paiement: Mapped[str] = mapped_column(String(300), default="", server_default="")  # formulaire HelloAsso
 
     classe: Mapped[Classe | None] = relationship()
     familles_choisies: Mapped[list[Famille]] = relationship(secondary=demandes_familles, order_by="Famille.nom")
@@ -387,6 +391,7 @@ class Depot(Base):
     depose_le: Mapped[datetime] = mapped_column(DateTime, default=maintenant)
     traite_par: Mapped[str] = mapped_column(String(160), default="")
     traite_le: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    moyen_paiement: Mapped[str] = mapped_column(String(40), default="", server_default="")  # HelloAsso, chèque…
 
     demande: Mapped[Demande] = relationship(back_populates="depots")
     famille: Mapped[Famille] = relationship()
@@ -415,6 +420,38 @@ class Relance(Base):
     le: Mapped[datetime] = mapped_column(DateTime, default=maintenant)
 
 
+
+# ---------------------------------------------------------------- livrable 4 : paiements et année
+
+class Parametre(Base):
+    """Réglages gardés en base : année en cours, clé secrète de l'adresse HelloAsso…"""
+
+    __tablename__ = "parametres"
+    cle: Mapped[str] = mapped_column(String(40), primary_key=True)
+    valeur: Mapped[str] = mapped_column(String(500), default="")
+
+
+class Paiement(Base):
+    """Paiement reçu de HelloAsso (rattaché tout seul à une famille et une demande, ou à rattacher par le bureau)."""
+
+    __tablename__ = "paiements"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), default="")
+    nom: Mapped[str] = mapped_column(String(200), default="")
+    montant: Mapped[str] = mapped_column(String(20), default="")
+    formulaire: Mapped[str] = mapped_column(String(200), default="")
+    reference: Mapped[str] = mapped_column(String(60), default="", index=True)  # n° de commande HelloAsso
+    date_paiement: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    demande_id: Mapped[int | None] = mapped_column(ForeignKey("demandes.id", ondelete="SET NULL"), nullable=True)
+    famille_id: Mapped[int | None] = mapped_column(ForeignKey("familles.id", ondelete="SET NULL"), nullable=True)
+    rattache: Mapped[bool] = mapped_column(Boolean, default=False)
+    donnees: Mapped[str] = mapped_column(Text, default="")  # notification reçue (JSON), pour vérifier
+    recu_le: Mapped[datetime] = mapped_column(DateTime, default=maintenant, index=True)
+
+    demande: Mapped[Demande | None] = relationship()
+    famille: Mapped[Famille | None] = relationship()
+
+
 __all__ = [
     "Classe",
     "Demande",
@@ -429,6 +466,8 @@ __all__ = [
     "JetonMotDePasse",
     "Journal",
     "Mail",
+    "Paiement",
+    "Parametre",
     "Notification",
     "Photo",
     "Publication",

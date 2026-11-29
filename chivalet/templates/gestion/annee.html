@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titre %}Passage d'année{% endblock %}
+{% block contenu %}
+<h1 class="mb-1">Année {{ courante }}</h1>
+<p class="doux">Le passage à {{ suivante }} se fait une fois, pendant l'été. L'appli propose le niveau suivant pour chaque enfant ; corrigez les redoublements et les départs, puis validez.</p>
+{% if sante %}
+<div class="alert {{ 'alert-warning' if non_archives else 'alert-info' }} alerte-perso">
+  <strong>{{ sante }} document(s) de santé</strong> de {{ courante }} seront <strong>supprimés</strong> au passage d'année.
+  {% if non_archives %}{{ non_archives }} d'entre eux viennent de demandes pas encore « archivées sur papier » : imprimez-les avant (Documents → la demande → Tout imprimer ; la direction ou l'enseignant).{% endif %}
+</div>
+{% endif %}
+<form method="post" action="/bureau/annee">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Enfant</th><th>Famille</th><th>Aujourd'hui</th><th>En {{ suivante }}</th></tr></thead>
+    <tbody>
+    {% for p in propositions %}
+    <tr>
+      <td>{{ p.enfant.prenom }}</td><td class="petit">{{ p.enfant.famille.nom }}</td>
+      <td class="petit">{{ p.enfant.niveau }}{% if p.enfant.classe %} · {{ p.enfant.classe.nom }}{% endif %}</td>
+      <td><label class="visually-hidden" for="e{{ p.enfant.id }}">Niveau de {{ p.enfant.prenom }} en {{ suivante }}</label>
+        <select class="form-select form-select-sm w-auto" id="e{{ p.enfant.id }}" name="e_{{ p.enfant.id }}">
+          {% for n in NIVEAUX %}<option value="{{ n }}" {% if p.propose == n %}selected{% endif %}>{{ n }}{% if n == p.enfant.niveau %} (redouble){% endif %}</option>{% endfor %}
+          <option value="out" {% if p.propose == "out" %}selected{% endif %}>Quitte l'école</option>
+        </select></td>
+    </tr>
+    {% else %}<tr><td colspan="4" class="doux">Aucun élève.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="card"><div class="card-body">
+    <p class="petit">Les enfants changent de niveau et, quand une seule classe accueille leur nouveau niveau, de classe. Les autres apparaîtront dans « Inscriptions à valider ». Les demandes et documents de {{ courante }} restent consultables (sauf les documents de santé, supprimés).</p>
+    <label class="form-label" for="conf">Pour confirmer, tapez <strong>{{ suivante }}</strong></label>
+    <div class="d-flex flex-wrap gap-2"><input class="form-control w-auto" id="conf" name="confirmation" required autocomplete="off" placeholder="{{ suivante }}">
+      <button class="btn btn-primary" type="submit" data-confirmer="Passer à l'année {{ suivante }} ? Impossible à annuler.">Passer à {{ suivante }}</button></div>
+  </div></div>
+</form>
+{% endblock %}

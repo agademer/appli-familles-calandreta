@@ -3,11 +3,23 @@
 {% macro v(cle, defaut='') %}{% set x = valeurs.get(cle, defaut) %}{{ x if x is string else defaut }}{% endmacro %}
 {% block contenu %}
 <p class="mb-2"><a href="{{ ('/documents/' ~ d.id) if d else '/documents' }}">← Retour</a></p>
-<h1 class="mb-3">{{ "Modifier la demande" if d else "Demander un document" }}</h1>
+<h1 class="mb-3">{{ "Modifier la demande" if d else ("Demander un document ou un paiement" if moi.a_role("bureau") else "Demander un document") }}</h1>
 <div class="card"><div class="card-body">
 <form method="post" action="{{ ('/documents/' ~ d.id ~ '/modifier') if d else '/documents/nouvelle' }}" enctype="multipart/form-data">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <div class="mb-3"><label class="form-label" for="titre">Document demandé</label>
+  {% set paiement = (d.type if d else v('type', 'document')) == 'paiement' %}
+  {% if not d and moi.a_role("bureau") %}
+  <fieldset class="mb-3"><legend class="form-label fs-6">On demande</legend>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="type" id="ty-d" value="document" data-type-demande {% if not paiement %}checked{% endif %}><label class="form-check-label" for="ty-d">un document</label></div>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="type" id="ty-p" value="paiement" data-type-demande {% if paiement %}checked{% endif %}><label class="form-check-label" for="ty-p">un paiement (HelloAsso)</label></div>
+  </fieldset>
+  {% endif %}
+  <div class="row g-3 mb-3" data-zone="paiement" {% if not paiement %}hidden{% endif %}>
+    <div class="col-sm-4"><label class="form-label" for="montant">Montant</label><input class="form-control" id="montant" name="montant" maxlength="20" placeholder="25 €" value="{{ v('montant') }}"></div>
+    <div class="col-sm-8"><label class="form-label" for="lien">Lien du formulaire HelloAsso</label><input class="form-control" id="lien" name="lien_paiement" maxlength="300" placeholder="https://www.helloasso.com/associations/…" value="{{ v('lien_paiement') }}">
+      <div class="form-text">Le paiement est reconnu tout seul quand le parent paie avec le mail de son compte. Sinon, il arrive dans « Paiements à rattacher ».</div></div>
+  </div>
+  <div class="mb-3"><label class="form-label" for="titre">Intitulé <span class="doux petit">(ce que les familles verront)</span></label>
     <input class="form-control" id="titre" name="titre" required maxlength="160" placeholder="Attestation d'assurance scolaire" value="{{ v('titre') }}"></div>
   <div class="mb-3"><label class="form-label" for="explication">Explication pour les familles</label>
     <textarea class="form-control" id="explication" name="explication" rows="3" maxlength="2000">{{ v('explication') }}</textarea></div>
@@ -26,6 +38,7 @@
     {% set choisies = valeurs.get('familles') or [] %}{% if choisies is string %}{% set choisies = [choisies] %}{% endif %}
     <div class="liste-cases">{% for f in familles %}<div class="form-check"><input class="form-check-input" type="checkbox" name="familles" value="{{ f.id }}" id="fa{{ f.id }}" {% if f.id|string in choisies %}checked{% endif %}><label class="form-check-label" for="fa{{ f.id }}">{{ f.nom }}</label></div>{% endfor %}</div>
   </div>
+  <div data-zone="document" {% if paiement %}hidden{% endif %}>
   <fieldset class="mb-3"><legend class="form-label fs-6">Un document</legend>
     <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="par" id="par-f" value="famille" {% if v('par', 'famille') == 'famille' %}checked{% endif %}><label class="form-check-label" for="par-f">par famille</label></div>
     <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="par" id="par-e" value="enfant" {% if v('par') == 'enfant' %}checked{% endif %}><label class="form-check-label" for="par-e">par enfant</label></div>
@@ -34,12 +47,13 @@
     <label class="form-check-label" for="validation">À vérifier (sinon le document compte comme « Rendu » dès le dépôt)</label></div>
   <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="sante" name="sante" value="1" {% if v('sante') %}checked{% endif %}>
     <label class="form-check-label" for="sante"><strong>Contient des données de santé</strong> : visible seulement de l'enseignant de la classe et de la direction, pas du bureau</label></div>
+  </div>
   {% else %}
   <p class="petit doux">Pour : {{ d.classe.nom if d.destinataires == "classe" and d.classe else ("quelques familles" if d.destinataires == "familles" else "toute l'école") }}
     · {{ "un par enfant" if d.par_enfant else "un par famille" }} · {{ "à vérifier" if d.validation else "sans vérification" }}{% if d.sante %} · données de santé{% endif %}
     (ne se change pas : supprimez et recréez la demande au besoin).</p>
   {% endif %}
-  <div class="mb-3"><label class="form-label" for="modele">Document à remplir <span class="doux petit">(facultatif : fiche type, formulaire…)</span></label>
+  <div class="mb-3" data-zone="document" {% if paiement %}hidden{% endif %}><label class="form-label" for="modele">Document à remplir <span class="doux petit">(facultatif : fiche type, formulaire…)</span></label>
     {% if d and d.modele_fichier %}<div class="petit mb-1">Actuel : <a href="/documents/{{ d.id }}/modele">{{ d.modele_nom }}</a>
       <span class="form-check form-check-inline ms-2"><input class="form-check-input" type="checkbox" name="retirer_modele" value="1" id="rm"><label class="form-check-label" for="rm">retirer</label></span></div>{% endif %}
     <input class="form-control" type="file" id="modele" name="modele" accept=".pdf,.docx,.odt,.xlsx,.ods,.jpg,.jpeg,.png"></div>

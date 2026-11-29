@@ -41,10 +41,10 @@ def accueil(request: Request, ctx: Contexte = Depends(parent)) -> Response:
     a_repondre = [p for p in a_repondre if not info.reponse_famille(db, p, u.famille_id)
                   and not (p.date_evenement and p.date_evenement < date.today())]
     from .. import documents as doc
-    from ..models import annee_scolaire
+    from ..annees import annee_courante
 
     docs_a_faire = []
-    for d in doc.demandes_de_la_famille(db, u.famille, annee_scolaire()):
+    for d in doc.demandes_de_la_famille(db, u.famille, annee_courante(db)):
         for lg in doc.lignes(db, d, [u.famille]):
             if lg.statut in ("attente", "retard", "refaire"):
                 docs_a_faire.append((d, lg))

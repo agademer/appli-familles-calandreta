@@ -1,10 +1,11 @@
-# Appli Chivalet – version Python (livrables 1 à 3)
+# Appli Chivalet – version Python (livrables 1 à 4)
 
 L'appli des familles de la Calandreta Dau Chivalet, réécrite en Python (FastAPI, Jinja2 + Bootstrap, SQLAlchemy + SQLite).
 Elle reprend le cahier des charges de la version PocketBase. Elle contient le **socle** (livrable 1 : comptes, familles,
 classes, rôles, invitations et validations) les **informations** (livrable 2 : annonces, événements, agenda, vie de
 classe avec photos, réponses des familles, cloche des notifications) et les **documents** (livrable 3 : demandes,
-dépôts, validation, fiches de santé, suivi, relances, impression et ZIP). Il est prêt à être mis en ligne sur Alwaysdata. Le reste arrive par livrables
+dépôts, validation, fiches de santé, suivi, relances, impression et ZIP) et les **paiements et l'année** (livrable 4 :
+HelloAsso, passage d'année, exports Excel). Il est prêt à être mis en ligne sur Alwaysdata. Le reste arrive par livrables
 (voir `docs/plan-livrables.md`).
 
 ## Essayer sur un ordinateur (familles inventées)
@@ -44,7 +45,7 @@ python -m venv .venv
 
 Autres commandes : `python -m chivalet --help` (sauvegarder, verifier, creer-compte, donnees-exemple…).
 Le dossier de données est `donnees/` à côté de l'appli, ou celui indiqué par la variable `CHIVALET_DONNEES`.
-On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.2.0.zip`, puis commande `chivalet`.
+On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.3.0.zip`, puis commande `chivalet`.
 
 ## Ce que fait ce livrable
 
@@ -96,6 +97,19 @@ On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.
   bureau voit seulement s'ils sont rendus ; chaque ouverture est notée dans le journal.
 
 Rappels automatiques : ils partent chaque matin à partir de 7 h tant que l'appli tourne (aucune tâche planifiée à régler).
+
+## Livrable 4 : paiements, année, exports
+
+- **Paiements HelloAsso** (bureau) : « Demander un paiement » avec le montant et le lien du formulaire HelloAsso ; les
+  familles ont un bouton « Payer sur HelloAsso ». Une fois l'adresse de notification collée dans HelloAsso (Mon compte →
+  Intégrations et API → « Mon URL de callback », adresse donnée dans Familhas → Paiements HelloAsso), chaque paiement
+  est reconnu tout seul (mail du payeur + formulaire). Sinon il arrive dans « Paiements à rattacher ». Chèques et
+  espèces : « Marquer comme payée ». La direction et les enseignants ne voient pas les paiements.
+- **Année scolaire** : Familhas → Année et passage d'année. L'appli propose le niveau suivant de chaque enfant ; le
+  bureau corrige (redoublement, départ) et valide en tapant la nouvelle année. Les enfants changent de classe quand une
+  seule classe accueille leur niveau (sinon : « Inscriptions à valider »). Les fichiers de santé de l'année terminée
+  sont supprimés (l'appli rappelle de les imprimer avant).
+- **Exports Excel** : familles (enfants, classes, parents, contacts, droit à l'image), chaque demande (statuts), paiements.
 
 ## Sécurité, en bref
 

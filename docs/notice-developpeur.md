@@ -2,7 +2,7 @@
 
 ## Outils
 
-Python 3.10+, FastAPI (serveur web), Pillow (photos), pypdf et fpdf2 (PDF), Jinja2 (gabarits HTML), Bootstrap 5.3 et Bootstrap Icons (copiés dans
+Python 3.10+, FastAPI (serveur web), Pillow (photos), pypdf et fpdf2 (PDF), openpyxl (Excel), Jinja2 (gabarits HTML), Bootstrap 5.3 et Bootstrap Icons (copiés dans
 `chivalet/static/vendor`, aucun appel à un autre site), SQLAlchemy 2 (tables), Alembic (évolutions de la base),
 SQLite (un seul fichier), Uvicorn (serveur HTTP). Pas de Node, pas de Docker, rien à compiler.
 
@@ -17,6 +17,9 @@ SQLite (un seul fichier), Uvicorn (serveur HTTP). Pas de Node, pas de Docker, ri
 | `chivalet/documents.py` | Règles des documents : familles et enfants concernés, statuts, qui voit/ouvre/valide (santé), dépôts, relances, rappels (livrable 3) |
 | `chivalet/fichiers.py` | Fichiers déposés et modèles : vérification des PDF et des photos, rangement dans `donnees/fichiers/depots` et `modeles` |
 | `chivalet/exports.py` | « Tous les fichiers » (ZIP) et « Tout imprimer » (PDF, avec pypdf et fpdf2) |
+| `chivalet/paiements.py` | HelloAsso : notification reçue, rattachement, paiement à la main (livrable 4) |
+| `chivalet/annees.py` | Année en cours (table `parametres`), passage d'année, clé secrète HelloAsso |
+| `chivalet/routes/gestion.py` | Pages Paiements, Année, exports Excel (openpyxl) et adresse de notification HelloAsso |
 | `chivalet/photos.py` | Photos : vérification, redressement, réduction, retrait des métadonnées, rangement dans `donnees/fichiers/photos` |
 | `chivalet/web.py` | Connexion (sessions), protection des formulaires, messages, rendu des pages, formats de date |
 | `chivalet/routes/*.py` | Les pages, par espace : `public`, `compte`, `parent`, `bureau`, `equipe` (bureau + direction), `direction` (direction + enseignant), `informations` (nouvelles, agenda, photos, cloche), `documents` |
@@ -37,7 +40,7 @@ Règle : une page lit le formulaire (`formulaire()` vérifie le jeton), appelle 
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest httpx
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet donnees-exemple
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet demarrer
-.venv/bin/python -m pytest              # 56 tests, une demi-minute
+.venv/bin/python -m pytest              # 63 tests, une quarantaine de secondes
 ```
 
 ## Changer une table
@@ -66,6 +69,9 @@ CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet demarrer
 - Documents déposés : même principe que les photos (adresse `/documents/fichier/<n°>` qui vérifie les droits à chaque
   ouverture) ; règles « santé » dans `documents.py` (`peut_ouvrir`, `peut_traiter`, `ligne_visible`), ouvertures des
   documents de santé notées dans le journal. Rappels automatiques lancés par le travail de fond (`mail.py`).
+- HelloAsso : l'adresse de notification contient une clé secrète de 40 caractères (table `parametres`), comparée en
+  temps constant ; notifications en double ignorées (n° de commande) ; aucune donnée bancaire reçue ni gardée.
+- Exports Excel : un texte qui commence par « = » est écrit comme du texte (pas de formule piégée).
 - Photos : jamais servies comme fichiers publics ; l'adresse `/photos/<n°>` vérifie à chaque fois que la personne voit la
   publication. Fichier relu et réenregistré par Pillow (un faux fichier est refusé), nom aléatoire, envoi limité à 150 Mo.
 - Règles reprises de la relecture de la version PocketBase (17 et 23 nov. 2026) : comptes seulement sur invitation ;

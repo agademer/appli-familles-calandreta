@@ -125,6 +125,8 @@ def peut_creer(u: Utilisateur) -> bool:
 
 
 def peut_suivre(u: Utilisateur, d: Demande) -> bool:
+    if d.type == "paiement":  # les paiements ne regardent que le bureau (cahier des charges)
+        return u.a_role("bureau")
     if u.a_role("bureau") or u.a_role("direction"):
         return True
     if u.a_role("enseignant"):
@@ -139,6 +141,8 @@ def peut_gerer(u: Utilisateur, d: Demande) -> bool:
 
 def ligne_visible(u: Utilisateur, d: Demande, famille: Famille, enfant: Enfant | None) -> bool:
     """La personne de l'équipe peut-elle voir cette case (et ouvrir ses fichiers, sauf santé pour le bureau) ?"""
+    if d.type == "paiement":
+        return u.a_role("bureau")
     if u.a_role("bureau") or u.a_role("direction"):
         return True
     if not u.a_role("enseignant"):
@@ -232,11 +236,21 @@ class SaisieDemande:
     validation: bool
     sante: bool
     rappel_jours: int
+    type: str = "document"
+    montant: str = ""
+    lien_paiement: str = ""
 
 
 def _verifier(s: SaisieDemande) -> None:
+    if s.type not in ("document", "paiement"):
+        raise Refus("Type de demande inconnu.")
     if len(s.titre.strip()) < 2:
-        raise Refus("Indiquez le nom du document demandé.")
+        raise Refus("Indiquez le nom du document ou du paiement demandé.")
+    if s.type == "paiement":
+        if not s.lien_paiement.startswith("https://") or len(s.lien_paiement) > 300:
+            raise Refus("Collez le lien du formulaire HelloAsso (il commence par https://).")
+        if not s.montant.strip():
+            raise Refus("Indiquez le montant (par exemple « 25 € »).")
     if not s.date_limite:
         raise Refus("Indiquez la date limite.")
     if s.rappel_jours not in RAPPELS:
@@ -246,13 +260,20 @@ def _verifier(s: SaisieDemande) -> None:
 def creer(db: Session, u: Utilisateur, s: SaisieDemande, modele: tuple[str, bytes] | None, prevenir: bool) -> tuple[Demande, str]:
     if not peut_creer(u):
         raise Refus("Vous ne pouvez pas demander de documents.")
+    if s.type == "paiement":
+        if not u.a_role("bureau"):
+            raise Refus("Seul le bureau demande des paiements.")
+        s.par_enfant, s.validation, s.sante = False, False, False
     _verifier(s)
     if s.date_limite < date.today():
         raise Refus("La date limite est déjà passée.")
     permis = {(dest, cid) for dest, cid, _ in destinations(db, u)}
     if (s.destinataires, s.classe_id if s.destinataires == "classe" else None) not in permis:
         raise Refus("Vous ne pouvez pas demander de documents à ces destinataires.")
-    d = Demande(titre=s.titre.strip()[:160], explication=s.explication.strip()[:2000], date_limite=s.date_limite,
+    from .annees import annee_courante
+
+    d = Demande(type=s.type, montant=s.montant.strip()[:20], lien_paiement=s.lien_paiement.strip()[:300],
+                annee=annee_courante(db), titre=s.titre.strip()[:160], explication=s.explication.strip()[:2000], date_limite=s.date_limite,
                 destinataires=s.destinataires, classe_id=s.classe_id if s.destinataires == "classe" else None,
                 par_enfant=s.par_enfant, validation=s.validation, sante=s.sante, rappel_jours=s.rappel_jours,
                 auteur_id=u.id, auteur_nom=u.nom)
@@ -271,7 +292,12 @@ def creer(db: Session, u: Utilisateur, s: SaisieDemande, modele: tuple[str, byte
             raise Refus(str(err)) from err
         d.modele_fichier, d.modele_nom, modele_cree = e.fichier, e.nom, e.fichier
     journaliser(db, u, "demande de document", f"« {d.titre} » · {destinataires_texte(d)}" + (" · santé" if d.sante else ""))
-    if prevenir:
+    if prevenir and d.type == "paiement":
+        for f in familles_concernees(db, d):
+            _prevenir(db, f, d, f"Paiement demandé : {d.titre} ({d.montant})",
+                      f"À régler avant le {d.date_limite.strftime('%d/%m/%Y')} sur HelloAsso (lien dans l'appli)."
+                      + (f"\n\n{d.explication}" if d.explication else ""))
+    elif prevenir:
         for f in familles_concernees(db, d):
             _prevenir(db, f, d, f"Document demandé : {d.titre}",
                       f"À rendre avant le {d.date_limite.strftime('%d/%m/%Y')}." + (f"\n\n{d.explication}" if d.explication else "")
@@ -294,13 +320,16 @@ def _prevenir(db: Session, f: Famille, d: Demande, titre: str, texte: str) -> No
 
 
 def modifier(db: Session, u: Utilisateur, d: Demande, titre: str, explication: str, date_limite: date | None,
-             rappel_jours: int, modele: tuple[str, bytes] | None, retirer_modele: bool) -> list[str]:
+             rappel_jours: int, modele: tuple[str, bytes] | None, retirer_modele: bool,
+             montant: str = "", lien_paiement: str = "") -> list[str]:
     """Destinataires, « par enfant », validation et santé ne changent pas. Renvoie les fichiers à effacer."""
     if not peut_gerer(u, d):
         raise Refus("Vous ne pouvez pas modifier cette demande.")
     s = SaisieDemande(titre, explication, date_limite, d.destinataires, d.classe_id, [], d.par_enfant, d.validation,
-                      d.sante, rappel_jours)
+                      d.sante, rappel_jours, d.type, montant or d.montant, lien_paiement or d.lien_paiement)
     _verifier(s)
+    if d.type == "paiement":
+        d.montant, d.lien_paiement = s.montant.strip()[:20], s.lien_paiement.strip()[:300]
     a_effacer = []
     d.titre, d.explication, d.date_limite, d.rappel_jours = titre.strip()[:160], explication.strip()[:2000], date_limite, rappel_jours
     if (retirer_modele or modele) and d.modele_fichier:
@@ -339,6 +368,8 @@ def _ligne_de(db: Session, d: Demande, famille: Famille, enfant_id: int | None) 
 def deposer(db: Session, u: Utilisateur, d: Demande, famille: Famille, enfant_id: int | None,
             envois: list[tuple[str, bytes]]) -> tuple[Depot, list[str], list[str]]:
     """Renvoie (dépôt, fichiers créés, anciens fichiers à effacer après validation)."""
+    if d.type == "paiement":
+        raise Refus("Un paiement se règle sur HelloAsso (ou auprès du bureau), pas par un dépôt de fichier.")
     pour_le_bureau = u.famille_id != famille.id
     if pour_le_bureau and not u.a_role("bureau"):
         raise Refus("Vous ne pouvez déposer que pour votre famille.")
@@ -420,10 +451,11 @@ def relancer(db: Session, u: Utilisateur | None, d: Demande, famille: Famille | 
     for lgs in manque.values():
         f = lgs[0].famille
         detail = ", ".join(lg.enfant.prenom for lg in lgs if lg.enfant)
-        quand = "était à rendre le" if d.date_limite < date.today() else "est à rendre avant le"
+        quand = ("était à régler le" if d.date_limite < date.today() else "est à régler avant le") if d.type == "paiement" else \
+            ("était à rendre le" if d.date_limite < date.today() else "est à rendre avant le")
         titre = ("Rappel : " if automatique else "Relance : ") + d.titre
         _prevenir(db, f, d, titre, f"{d.titre}{(' (' + detail + ')') if detail else ''} {quand} "
-                                   f"{d.date_limite.strftime('%d/%m/%Y')}. Merci de le déposer dans l'appli.")
+                                   f"{d.date_limite.strftime('%d/%m/%Y')}." + (" Le lien de paiement est dans l'appli." if d.type == "paiement" else " Merci de le déposer dans l'appli."))
     db.add(Relance(demande_id=d.id, famille_id=famille.id if famille else None, nombre=len(manque),
                    automatique=automatique, auteur_nom=u.nom if u else "Rappel automatique"))
     if u is not None and manque:

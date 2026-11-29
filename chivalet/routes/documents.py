@@ -9,8 +9,9 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy import select
 
 from .. import documents as doc
-from .. import exports, fichiers
-from ..models import STATUTS, Classe, Demande, Depot, Famille, FichierDepot, annee_scolaire
+from .. import exports, fichiers, paiements
+from ..annees import annee_courante
+from ..models import STATUTS, Classe, Demande, Depot, Famille, FichierDepot
 from ..services import Refus, journaliser
 from ..web import Contexte, connecte, entier, fichiers as fichiers_envoyes, formulaire, liste, page, rediriger, texte
 
@@ -51,7 +52,7 @@ def _disposition(nom: str, telecharger: bool) -> str:
 @routeur.get("")
 def liste_documents(request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
     db, u = ctx.db, ctx.utilisateur
-    annee = request.query_params.get("annee") or annee_scolaire()
+    annee = request.query_params.get("annee") or annee_courante(db)
     if not _equipe(ctx):
         f = u.famille
         demandes = doc.demandes_de_la_famille(db, f, annee)
@@ -59,7 +60,7 @@ def liste_documents(request: Request, ctx: Contexte = Depends(_ctx)) -> Response
         return page(request, ctx, "documents/parent_liste.html", demandes=demandes, etats=etats, annee=annee)
     demandes = doc.demandes_visibles(db, u, annee)
     comptes = {d.id: doc.compter(doc.filtrer(u, d, doc.lignes(db, d))) for d in demandes}
-    annees = sorted(set(db.scalars(select(Demande.annee))) | {annee_scolaire()}, reverse=True)
+    annees = sorted(set(db.scalars(select(Demande.annee))) | {annee_courante(db)}, reverse=True)
     return page(request, ctx, "documents/equipe_liste.html", demandes=demandes, comptes=comptes, annee=annee,
                 annees=annees, peut_creer=doc.peut_creer(u), aujourdhui=date.today())
 
@@ -76,7 +77,8 @@ def _form_demande(request: Request, ctx: Contexte, d: Demande | None = None, sta
 def nouvelle(request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
     if not doc.peut_creer(ctx.utilisateur) or not _equipe(ctx):
         raise HTTPException(403)
-    return _form_demande(request, ctx, valeurs={"validation": "1", "rappel_jours": "3", "prevenir": "1"})
+    return _form_demande(request, ctx, valeurs={"validation": "1", "rappel_jours": "3", "prevenir": "1",
+                                                "type": "paiement" if request.query_params.get("type") == "paiement" else "document"})
 
 
 def _date(f: dict, cle: str) -> date | None:
@@ -99,7 +101,8 @@ async def creer(request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
             destinataires="classe" if classe_id else dest, classe_id=classe_id,
             familles_ids=[int(x) for x in liste(f, "familles") if x.isdigit()],
             par_enfant=texte(f, "par", 10) == "enfant", validation=bool(f.get("validation")), sante=bool(f.get("sante")),
-            rappel_jours=entier(f, "rappel_jours") or 0)
+            rappel_jours=entier(f, "rappel_jours") or 0, type=texte(f, "type", 10) or "document",
+            montant=texte(f, "montant", 20), lien_paiement=texte(f, "lien_paiement", 300))
         envoi = await fichiers_envoyes(f, "modele")
         d, cree = doc.creer(db, ctx.utilisateur, s, envoi[0] if envoi else None, bool(f.get("prevenir")))
         db.commit()
@@ -136,7 +139,7 @@ def demande(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> Respon
                 gerer=doc.peut_gerer(u, d), nouveaux=doc.nouveaux_depuis_archive(d),
                 ouvrir={lg.cle: (lg.depot is not None and doc.peut_ouvrir(u, lg.depot)) for lg in ls},
                 traiter={lg.cle: (lg.depot is not None and doc.peut_traiter(u, lg.depot)) for lg in ls},
-                FICHIERS_MAX=fichiers.FICHIERS_PAR_DEPOT)
+                FICHIERS_MAX=fichiers.FICHIERS_PAR_DEPOT, MOYENS=paiements.MOYENS)
 
 
 @routeur.post("/{did}/deposer")
@@ -215,6 +218,31 @@ async def traiter(depid: int, request: Request, ctx: Contexte = Depends(_ctx)) -
     return rediriger(retour + f"#f{dep.famille_id}", "Validé." if dep.statut == "valide" else "La famille est prévenue qu'il faut refaire le document.")
 
 
+@routeur.post("/{did}/payee")
+async def payee(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
+    """Paiement par chèque, espèces… noté par le bureau ; ou annulation d'un paiement noté par erreur."""
+    f = await formulaire(request, ctx)
+    d = _demande(ctx, did)
+    famille = ctx.db.get(Famille, entier(f, "famille") or 0)
+    if not famille:
+        raise HTTPException(404)
+    try:
+        if texte(f, "action", 10) == "annuler":
+            dep = ctx.db.scalar(select(Depot).where(Depot.demande_id == d.id, Depot.famille_id == famille.id))
+            if not dep:
+                raise Refus("Aucun paiement noté pour cette famille.")
+            paiements.annuler_paiement(ctx.db, ctx.utilisateur, dep)
+            texte_ = "Paiement retiré."
+        else:
+            paiements.payer_a_la_main(ctx.db, ctx.utilisateur, d, famille, texte(f, "moyen", 40))
+            texte_ = f"Famille {famille.nom} : payé."
+        ctx.db.commit()
+    except Refus as e:
+        ctx.db.rollback()
+        return rediriger(f"/documents/{did}", str(e), "erreur")
+    return rediriger(f"/documents/{did}#f{famille.id}", texte_)
+
+
 @routeur.post("/{did}/relancer")
 async def relancer(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
     f = await formulaire(request, ctx)
@@ -280,7 +308,8 @@ def modifier_form(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> 
     d = _demande(ctx, did)
     if not doc.peut_gerer(ctx.utilisateur, d):
         raise HTTPException(403)
-    return _form_demande(request, ctx, d=d, valeurs={"titre": d.titre, "explication": d.explication,
+    return _form_demande(request, ctx, d=d, valeurs={"titre": d.titre, "explication": d.explication, "montant": d.montant,
+                                                     "lien_paiement": d.lien_paiement,
                                                      "date_limite": d.date_limite.isoformat(), "rappel_jours": str(d.rappel_jours)})
 
 
@@ -292,7 +321,7 @@ async def modifier(did: int, request: Request, ctx: Contexte = Depends(_ctx)) ->
         envoi = await fichiers_envoyes(f, "modele")
         a_effacer = doc.modifier(ctx.db, ctx.utilisateur, d, texte(f, "titre", 160), texte(f, "explication", 2000),
                                  _date(f, "date_limite"), entier(f, "rappel_jours") or 0, envoi[0] if envoi else None,
-                                 bool(f.get("retirer_modele")))
+                                 bool(f.get("retirer_modele")), texte(f, "montant", 20), texte(f, "lien_paiement", 300))
         ctx.db.commit()
     except Refus as e:
         ctx.db.rollback()
@@ -326,7 +355,7 @@ def tableau(request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
     db, u = ctx.db, ctx.utilisateur
     if not _equipe(ctx):
         raise HTTPException(403)
-    annee = request.query_params.get("annee") or annee_scolaire()
+    annee = request.query_params.get("annee") or annee_courante(db)
     cid = request.query_params.get("classe", "")
     demandes = sorted(doc.demandes_visibles(db, u, annee), key=lambda d: d.date_limite)
     cases: dict[tuple[int, int], list[doc.Ligne]] = {}

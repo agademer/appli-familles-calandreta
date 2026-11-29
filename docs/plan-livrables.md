@@ -11,7 +11,7 @@ n'importe quel environnement Python (Windows, Mac, Linux). Pas de Docker.
 | **1. Socle** | Comptes, connexion, mot de passe oublié ; invitations (familles, autre parent, enseignants) ; inscriptions validées par le bureau ; accord d'un parent pour rejoindre une famille ; validation des enseignants par la direction ; rôles ; familles, classes ; mails (file d'attente) ; journaux ; mise en ligne Alwaysdata ; sauvegardes | **Livré le 26 nov. 2026** (v1.0.1) |
 | **2. Informations** | Annonces (école, classe), événements et agenda, vie de classe avec photos (protégées, respect du droit à l'image), réponses « J'ai lu » / « Je participe », cloche des notifications et préférences | **Livré le 27 nov. 2026** (v1.1.0) |
 | **3. Documents** | Demandes (par famille ou par enfant, modèle à remplir, validation ou non, données de santé), dépôt depuis le téléphone (photos réduites et redressées), statuts, suivi familles × demandes, relances, rappels automatiques, « Tout imprimer » (PDF), « Tous les fichiers » (ZIP), archive papier ; fiches de santé visibles seulement de l'enseignant de la classe et de la direction | **Livré le 27 nov. 2026** (v1.2.0) |
-| 4. Paiements et année | HelloAsso (paiements reconnus, à rattacher, saisie à la main), organisation par année scolaire, passage d'année, exports Excel et PDF, suppression des fiches de santé en fin d'année | À faire |
+| **4. Paiements et année** | HelloAsso (paiements reconnus, à rattacher, saisie à la main), organisation par année scolaire, passage d'année, exports Excel et PDF, suppression des fiches de santé en fin d'année | **Livré le 27 nov. 2026** (v1.3.0) |
 | 5. Heures associatives | Commissions, événements et tâches, inscriptions, porteurs de projet et responsables, validation, caution, cession des heures, relances (2 par an), bilan pour l'AG, contacter le porteur, écrire aux inscrits — **en convergence avec l'outil heures-asso** (voir plus bas) | À faire |
 | 6. Finitions | Mode sortie hors connexion (enseignant), notifications sur le téléphone, interface occitan-français, rattachement par l'enfant (voie de secours), fusion des doublons, mémo par rôle, relecture de sécurité extérieure | À faire |
 
@@ -49,3 +49,9 @@ plutôt que repartir de zéro. **En attente de l'archive du code d'heures-asso**
   par classe), archive papier avec les arrivées depuis, tableau familles × demandes, documents dans la fiche famille et
   dans « À faire » des parents. Fiches de santé : ni ouvertes ni validées par le bureau, ouvertures enregistrées dans le
   journal, enseignant limité aux élèves de ses classes. 56 tests.
+- 27 nov. 2026 : livrable 4 (paiements et année), v1.3.0 : demandes de paiement (bureau seulement ; montant et lien
+  du formulaire HelloAsso), bouton « Payer sur HelloAsso » pour les familles, notification HelloAsso à une adresse secrète
+  (« Mon URL de callback »), paiement rattaché tout seul par le mail du payeur et le formulaire, sinon « Paiements à
+  rattacher », chèque ou espèces notés à la main ; paiements invisibles pour la direction et les enseignants ; année
+  scolaire en cours et passage d'année (niveaux proposés, redoublements, départs, classes, suppression des fichiers de
+  santé, rappel de les imprimer avant) ; exports Excel (familles, chaque demande, paiements). 63 tests.

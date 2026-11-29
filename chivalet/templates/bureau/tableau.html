@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}Tableau de bord{% endblock %}
 {% block contenu %}
-<h1 class="mb-3">Bureau</h1>
+<h1 class="mb-3">Bureau <span class="doux fs-6">· année {{ chiffres.annee }}</span></h1>
 <div class="row g-3 mb-4">
   {% macro tuile(url, nombre, texte, alerte=False) %}
   <div class="col-6 col-md-4"><a class="tuile" href="{{ url }}"><div class="card"><div class="card-body">
@@ -14,6 +14,7 @@
   {{ tuile("/bureau/invitations", chiffres.invitations, "invitations pas encore utilisées") }}
   {{ tuile("/equipe", chiffres.enseignants, "comptes enseignants en attente de la direction") }}
   {{ tuile("/documents", chiffres.a_verifier, "documents à vérifier", True) }}
+  {{ tuile("/bureau/paiements", chiffres.a_rattacher, "paiements HelloAsso à rattacher", True) }}
   {{ tuile("/bureau/mails", chiffres.mails_echec, "mails non partis", True) }}
 </div>
 {% if not classes %}
@@ -35,6 +36,6 @@
 {% endif %}
 <div class="card"><div class="card-body">
   <h2>Prochaines versions</h2>
-  <p class="petit doux mb-0">Paiements HelloAsso, passage d'année, exports et heures associatives arrivent dans les livrables suivants.</p>
+  <p class="petit doux mb-0">Les heures associatives et le mode sortie hors connexion arrivent dans les livrables suivants.</p>
 </div></div>
 {% endblock %}

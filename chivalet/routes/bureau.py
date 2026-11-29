@@ -9,7 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
 from .. import services
-from ..models import NIVEAUX, Classe, Demande, Depot, Enfant, Famille, Invitation, Mail, Utilisateur, maintenant
+from ..models import NIVEAUX, Classe, Demande, Depot, Enfant, Famille, Invitation, Mail, Paiement, Utilisateur, maintenant
 from ..securite import normaliser_email
 from ..services import Refus
 from ..web import Contexte, entier, exige, formulaire, liste, page, rediriger, texte
@@ -48,7 +48,11 @@ def tableau(request: Request, ctx: Contexte = Depends(bureau)) -> Response:
         "enseignants": len(services.demandes_enseignant(db)),
         "mails_echec": compte(select(Mail.id).where(Mail.statut == "echec")),
         "a_verifier": compte(select(Depot.id).join(Demande).where(Depot.statut == "recu", Demande.sante.is_(False))),
+        "a_rattacher": compte(select(Paiement.id).where(Paiement.rattache.is_(False))),
     }
+    from ..annees import annee_courante
+
+    chiffres["annee"] = annee_courante(db)
     return page(request, ctx, "bureau/tableau.html", chiffres=chiffres, retards=services.accueils_en_retard(db),
                 classes=_classes(ctx))
 
@@ -105,9 +109,9 @@ def fiche_famille(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -
         Invitation.expire_le > maintenant())).all()
     doublons = {e.id: services.doublons_possibles(db, e) for e in f.enfants}
     from .. import documents as doc
-    from ..models import annee_scolaire
+    from ..annees import annee_courante
 
-    docs = [(d, doc.lignes(db, d, [f])) for d in doc.demandes_de_la_famille(db, f, annee_scolaire())]
+    docs = [(d, doc.lignes(db, d, [f])) for d in doc.demandes_de_la_famille(db, f, annee_courante(db))]
     return page(request, ctx, "bureau/famille.html", famille=f, attente=attente, invitations=invitations,
                 doublons=doublons, classes=_classes(ctx), docs=docs)
 

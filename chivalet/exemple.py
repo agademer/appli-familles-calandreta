@@ -147,3 +147,14 @@ def _documents(db, j, sofia, joan, classes, martin, roux, benali, garcia) -> Non
     deposer(sante, martin, lina, "recu", _faux_pdf("Fiche sanitaire de Lina"), "fiche-sanitaire-lina.pdf")
     iris = garcia.enfants[0]
     deposer(sortie, garcia, iris, "rendu", _fausse_photo(), "autorisation-iris.jpg")
+    # paiement (livrable 4)
+    adhesion = Demande(type="paiement", titre="Adhésion à l'association", montant="30 €",
+                       lien_paiement="https://www.helloasso.com/associations/calandreta-dau-chivalet/adhesions/adhesion-annuelle",
+                       explication="Adhésion annuelle des familles.", date_limite=j + timedelta(days=25), destinataires="ecole",
+                       validation=False, rappel_jours=7, auteur_id=sofia.id, auteur_nom=sofia.nom)
+    db.add(adhesion)
+    db.flush()
+    db.add(Depot(demande_id=adhesion.id, famille_id=roux.id, statut="paye", moyen_paiement="HelloAsso",
+                 depose_par="HelloAsso", traite_par="HelloAsso"))
+    db.add(Depot(demande_id=adhesion.id, famille_id=benali.id, statut="paye", moyen_paiement="Chèque",
+                 depose_par="Karim Benali", traite_par="Karim Benali"))

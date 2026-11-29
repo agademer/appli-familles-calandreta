@@ -22,13 +22,13 @@ Administration Alwaysdata, **Environnement → Python** : choisir une version r�
 
 ## 3. Déposer le code
 
-Envoyer le zip `appli-chivalet-1.2.0.zip` sur le compte (onglet Fichiers de l'administration, ou SFTP), puis dans un
+Envoyer le zip `appli-chivalet-1.3.0.zip` sur le compte (onglet Fichiers de l'administration, ou SFTP), puis dans un
 terminal SSH (administration → Accès distant → SSH, ou `ssh <compte>@ssh-<compte>.alwaysdata.net`) :
 
 ```
 cd ~
-unzip appli-chivalet-1.2.0.zip            # crée le dossier appli-chivalet-1.2.0
-mv appli-chivalet-1.2.0 chivalet
+unzip appli-chivalet-1.3.0.zip            # crée le dossier appli-chivalet-1.3.0
+mv appli-chivalet-1.3.0 chivalet
 cd chivalet
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip
@@ -74,7 +74,13 @@ Onglet **SSL** du site : activer le certificat (Let's Encrypt) et **forcer le ht
 
 Vérifier : `https://<adresse>/sante` doit afficher `{"etat":"ok"}`, puis se connecter avec le premier compte.
 
-## 6. Sauvegardes
+## 6. HelloAsso
+
+Dans l'appli, espace bureau → Familhas → Paiements HelloAsso : copiez l'adresse de notification. Dans l'espace
+HelloAsso de l'association : Mon compte → Intégrations et API → collez-la dans « Mon URL de callback » et enregistrez.
+Faites un paiement d'essai (1 €) avec le mail d'un compte parent pour vérifier qu'il apparaît « Payée ».
+
+## 7. Sauvegardes
 
 Administration → **Avancé → Tâches planifiées → Ajouter** : chaque nuit (par exemple 3 h), commande
 
@@ -89,7 +95,7 @@ ordinateur de l'association (voir aussi `notice-sauvegardes.md` de la version Po
 **Restaurer** : arrêter le site, dézipper la sauvegarde, remettre `chivalet.db` (et `fichiers/`) dans
 `~/chivalet-donnees/`, relancer le site.
 
-## 7. Mettre à jour l'appli (nouveau livrable)
+## 8. Mettre à jour l'appli (nouveau livrable)
 
 ```
 cd ~/chivalet && CHIVALET_DONNEES=~/chivalet-donnees .venv/bin/python -m chivalet sauvegarder

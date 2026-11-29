@@ -58,6 +58,14 @@
     if (z) z.hidden = ev.target.value !== "familles";
   });
 
+  // Nouvelle demande : document ou paiement
+  document.addEventListener("change", function (ev) {
+    if (!ev.target.matches("[data-type-demande]")) return;
+    var p = ev.target.value === "paiement";
+    document.querySelectorAll("[data-zone=paiement]").forEach(function (z) { z.hidden = !p; });
+    document.querySelectorAll("[data-zone=document]").forEach(function (z) { z.hidden = p; });
+  });
+
   // Formulaire « Publier » : date, heure et lieu seulement pour un événement
   document.addEventListener("change", function (ev) {
     if (!ev.target.matches("[data-type-publication]")) return;

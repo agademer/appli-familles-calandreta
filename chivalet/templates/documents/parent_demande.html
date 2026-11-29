@@ -4,10 +4,24 @@
 {% block contenu %}
 <p class="mb-2"><a href="/documents">← Documents</a></p>
 <h1 class="mb-1">{{ d.titre }}</h1>
-<p class="doux">À rendre avant le <strong>{{ d.date_limite|date_long }}</strong> · demandé par {{ d.auteur_nom }}</p>
+<p class="doux">{{ "À régler" if d.type == "paiement" else "À rendre" }} avant le <strong>{{ d.date_limite|date_long }}</strong> · demandé par {{ d.auteur_nom }}</p>
 {% if d.explication %}<div class="card mb-3"><div class="card-body texte-pub">{{ d.explication }}</div></div>{% endif %}
 {% if d.modele_fichier %}<p><a class="btn btn-outline-primary btn-sm" href="/documents/{{ d.id }}/modele"><i class="bi bi-download" aria-hidden="true"></i> Télécharger le document à remplir ({{ d.modele_nom }})</a></p>{% endif %}
 {% if d.sante %}<div class="alert alert-info alerte-perso petit"><i class="bi bi-lock" aria-hidden="true"></i> Données de santé : seuls l'enseignant de la classe et la direction peuvent lire ce document (pas le bureau). Il sera supprimé à la fin de l'année scolaire.</div>{% endif %}
+{% if d.type == "paiement" %}
+{% for lg in lignes %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-2"><h2 class="h3 mb-0 flex-grow-1">{{ d.montant }}</h2>{{ pastille(lg.statut) }}</div>
+  {% if lg.statut == "paye" %}
+    <p class="mb-0">Payé le {{ lg.depot.depose_le|date_fr }} ({{ lg.depot.moyen_paiement }}). Merci !</p>
+  {% else %}
+    <a class="btn btn-primary" href="{{ d.lien_paiement }}" target="_blank" rel="noopener noreferrer">Payer {{ d.montant }} sur HelloAsso <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+    <p class="petit doux mt-2 mb-0">Utilisez le mail de votre compte ({{ moi.email }}) sur HelloAsso : le paiement sera reconnu tout seul.
+      Par chèque ou en espèces : remettez-le au bureau, qui le notera.</p>
+  {% endif %}
+</div></div>
+{% endfor %}
+{% else %}
 {% for lg in lignes %}
 <div class="card mb-3"><div class="card-body">
   <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
@@ -32,4 +46,5 @@
   {% endif %}
 </div></div>
 {% endfor %}
+{% endif %}
 {% endblock %}
