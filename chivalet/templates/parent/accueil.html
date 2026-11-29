@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titre %}Accueil{% endblock %}
+{% from "partials/statut.html" import pastille %}
 {% block contenu %}
 <div class="bonjour">
   <h1>Bonjorn {{ moi.prenom }}</h1>
@@ -13,8 +14,15 @@
 {% endif %}
 <section class="mb-4">
   <h2>À faire</h2>
-  {% if a_repondre %}
+  {% if a_repondre or docs_a_faire %}
   <div class="card"><div class="list-group list-group-flush">
+    {% for d, lg in docs_a_faire %}
+    <a class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2" href="/documents/{{ d.id }}">
+      <div class="flex-grow-1"><span class="fw-semibold">{{ d.titre }}{% if lg.enfant %} · {{ lg.enfant.prenom }}{% endif %}</span>
+        <div class="petit {{ 'text-danger' if lg.statut != 'attente' else 'doux' }}">{% if lg.statut == "refaire" %}À refaire : {{ lg.depot.motif }}{% elif lg.statut == "retard" %}En retard depuis le {{ d.date_limite|date_fr }}{% else %}Avant le {{ d.date_limite|date_fr }}{% endif %}</div></div>
+      <span class="btn btn-sm btn-primary"><i class="bi bi-upload" aria-hidden="true"></i> Déposer</span>
+    </a>
+    {% endfor %}
     {% for p in a_repondre %}
     <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
       <div class="flex-grow-1"><a class="lien-titre fw-semibold" href="/nouvelles/{{ p.id }}">{{ p.titre }}</a>
@@ -26,7 +34,7 @@
   </div></div>
   {% else %}
   <div class="card"><div class="card-body"><strong>Tout est à jour. Mercé !</strong>
-    <div class="petit doux">Les documents à déposer et les paiements apparaîtront aussi ici.</div></div></div>
+    <div class="petit doux">Rien à déposer ni à répondre pour l'instant.</div></div></div>
   {% endif %}
 </section>
 {% if a_venir %}

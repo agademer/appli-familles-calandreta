@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/statut.html" import pastille %}
+{% block titre %}Documents{% endblock %}
+{% block contenu %}
+<h1 class="mb-1">Documents</h1>
+<p class="doux petit">Année {{ annee }}. Les documents demandés à votre famille par l'école et l'association.</p>
+{% for d in demandes %}
+<a class="tuile mb-2" href="/documents/{{ d.id }}"><div class="card"><div class="card-body py-3">
+  <div class="d-flex flex-wrap gap-2 align-items-baseline">
+    <strong class="flex-grow-1">{{ d.titre }}</strong>
+    <span class="petit doux">avant le {{ d.date_limite|date_fr }}</span>
+  </div>
+  <div class="mt-1">{% for lg in etats[d.id] %}<span class="me-2">{% if lg.enfant %}<span class="petit">{{ lg.enfant.prenom }}</span> {% endif %}{{ pastille(lg.statut) }}</span>{% endfor %}
+    {% if d.sante %}<span class="pastille p-classe"><i class="bi bi-lock" aria-hidden="true"></i> santé</span>{% endif %}</div>
+</div></div></a>
+{% else %}
+<div class="card"><div class="card-body doux">Aucun document demandé pour l'instant.</div></div>
+{% endfor %}
+{% endblock %}

@@ -40,8 +40,17 @@ def accueil(request: Request, ctx: Contexte = Depends(parent)) -> Response:
                             .order_by(Publication.cree_le.desc())).all()
     a_repondre = [p for p in a_repondre if not info.reponse_famille(db, p, u.famille_id)
                   and not (p.date_evenement and p.date_evenement < date.today())]
+    from .. import documents as doc
+    from ..models import annee_scolaire
+
+    docs_a_faire = []
+    for d in doc.demandes_de_la_famille(db, u.famille, annee_scolaire()):
+        for lg in doc.lignes(db, d, [u.famille]):
+            if lg.statut in ("attente", "retard", "refaire"):
+                docs_a_faire.append((d, lg))
+    docs_a_faire.sort(key=lambda x: ({"refaire": 0, "retard": 1}.get(x[1].statut, 2), x[0].date_limite))
     return page(request, ctx, "parent/accueil.html", famille=u.famille, demandes=_demandes_accueil(ctx),
-                pubs=pubs, a_venir=a_venir, reponses=reponses, a_repondre=a_repondre)
+                pubs=pubs, a_venir=a_venir, reponses=reponses, a_repondre=a_repondre, docs_a_faire=docs_a_faire)
 
 
 @routeur.get("/famille")
