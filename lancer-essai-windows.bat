@@ -18,6 +18,14 @@ if not exist ".venv\Scripts\python.exe" (
   )
   ".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
   ".venv\Scripts\python.exe" -m pip install --quiet -r requirements.txt || ".venv\Scripts\python.exe" -m pip install --quiet .
+  copy /y requirements.txt ".venv\requirements-installe.txt" >nul
+)
+rem Apres une mise a jour de l'appli : on installe seulement si les composants ont change (rare).
+fc /b requirements.txt ".venv\requirements-installe.txt" >nul 2>&1
+if errorlevel 1 (
+  echo Mise a jour des composants de l'appli, patientez...
+  ".venv\Scripts\python.exe" -m pip install --quiet -r requirements.txt
+  copy /y requirements.txt ".venv\requirements-installe.txt" >nul
 )
 if not exist "%CHIVALET_DONNEES%\chivalet.db" (
   ".venv\Scripts\python.exe" -m chivalet donnees-exemple

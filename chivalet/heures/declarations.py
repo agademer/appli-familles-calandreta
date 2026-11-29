@@ -86,7 +86,7 @@ def declarer(db: Session, u: Utilisateur, existante: Declaration | None, *, pour
     for v in _validateurs(db, d):
         notifier(db, v, "heures", f"Heures à valider : {quoi}",
                  f"{u.nom} déclare {d.total:g} h{(' pour ' + b.nom) if b.id != u.id else ''} ({d.libelle}).",
-                 "/heures/gestion#a-valider", par_mail=False)
+                 "/heures/a-valider", par_mail=False)
     return d
 
 

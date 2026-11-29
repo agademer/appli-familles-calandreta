@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "appli-chivalet"
-version = "1.5.1"
+version = "1.5.2"
 description = "L'appli des familles de la Calandreta Dau Chivalet"
 readme = "README.md"
 requires-python = ">=3.10"

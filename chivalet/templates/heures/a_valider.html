@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titre %}Heures à valider{% endblock %}
+{% block contenu %}
+<h1>Heures à valider</h1>
+<p class="doux">{{ a_valider|length }} déclaration(s){% if vue == "porteur" %} sur vos projets{% elif vue == "commission" %} pour votre commission{% endif %}.</p>
+{% include "heures/_a_valider_liste.html" %}
+{% endblock %}

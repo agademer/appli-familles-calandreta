@@ -29,6 +29,8 @@ def rejoindre(db: Session, u: Utilisateur, c: Commission, oui: bool) -> None:
 def nommer_responsable(db: Session, bureau: Utilisateur, c: Commission, u: Utilisateur, oui: bool) -> None:
     if not bureau.a_role("bureau"):
         raise Refus("Réservé au bureau.")
+    if bureau.id == u.id and oui:
+        raise Refus("Vous ne pouvez pas vous nommer vous-même : demandez à un autre membre du bureau.")
     m = db.get(MembreCommission, (c.id, u.id))
     if m is None:
         m = MembreCommission(commission_id=c.id, utilisateur_id=u.id)

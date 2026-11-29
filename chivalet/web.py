@@ -7,6 +7,7 @@ import hmac
 import json
 from dataclasses import dataclass
 from datetime import timedelta
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -41,6 +42,9 @@ gabarits.env.filters["date_heure_fr"] = date_heure_fr
 gabarits.env.globals["NIVEAUX"] = NIVEAUX
 gabarits.env.globals["STATUTS"] = __import__("chivalet.models", fromlist=["STATUTS"]).STATUTS
 gabarits.env.globals["NOMS_ROLES"] = NOMS_ROLES
+# Espaces du sélecteur : les rôles, plus commission et porteur (heures associatives).
+NOMS_ESPACES = {**NOMS_ROLES, "commission": "Commission", "porteur": "Porteur"}
+gabarits.env.globals["NOMS_ESPACES"] = NOMS_ESPACES
 gabarits.env.globals["version"] = __version__
 from .langues import langue_courante, t  # noqa: E402
 
@@ -117,15 +121,30 @@ class Contexte:
     session: SessionConnexion | None
     db: Session
 
-    @property
-    def espace(self) -> str:
+    @cached_property
+    def espaces(self) -> list[str]:
+        """Espaces ouverts à cette personne : parent, enseignant, direction, bureau, puis commission et porteur
+        (heures associatives), dans l'ordre du sélecteur."""
         u = self.utilisateur
         if not u:
-            return ""
-        espaces = u.espaces
-        if self.session and self.session.espace in espaces:
+            return []
+        from .heures import espaces_heures
+
+        return u.espaces + (espaces_heures(self.db, u) if u.famille_id else [])
+
+    @property
+    def espace(self) -> str:
+        if self.session and self.session.espace in self.espaces:
             return self.session.espace
-        return espaces[0] if espaces else ""
+        return self.espaces[0] if self.espaces else ""
+
+
+ACCUEILS = {"commission": "/heures/gestion", "porteur": "/heures/gestion"}
+
+
+def accueil(espace: str) -> str:
+    """Page d'arrivée d'un espace."""
+    return ACCUEILS.get(espace, f"/{espace}") if espace else "/attente"
 
 
 def adresse_ip(request: Request) -> str:
@@ -281,6 +300,7 @@ def page(request: Request, ctx: Contexte, gabarit: str, statut: int = 200, **val
         request=request,
         moi=ctx.utilisateur,
         espace=ctx.espace,
+        espaces=ctx.espaces,
         csrf=jeton_csrf(request, ctx),
         message=_lire_message(request),
         nom_appli=reglages().nom_appli,

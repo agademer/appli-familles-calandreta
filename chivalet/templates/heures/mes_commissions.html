@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titre %}Mes commissions{% endblock %}
+{% block contenu %}
+<h1>{{ "Commissions" if moi.a_role("bureau") else "Mes commissions" }}</h1>
+{% for c in commissions %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-baseline gap-2"><h2 class="h5 flex-grow-1 mb-0">{{ c.nom }}</h2><span class="pastille p-classe">{{ c.categorie }}</span></div>
+  <p class="petit doux mb-2">{{ c.membres|length }} membre(s){% if c.responsables %} · responsable : {{ c.responsables|map(attribute='nom')|join(', ') }}{% endif %}</p>
+  {% if c.membres %}<p class="petit mb-2">{{ c.membres|map(attribute='utilisateur.nom')|sort|join(' · ') }}</p>{% endif %}
+  <a class="btn btn-sm btn-outline-primary" href="/heures/ecrire?cible=commission&id={{ c.id }}"><i class="bi bi-envelope" aria-hidden="true"></i> Écrire aux membres</a>
+  <a class="btn btn-sm btn-link" href="/heures/evenements-nouveau">Nouvel événement</a>
+</div></div>
+{% else %}
+<div class="card"><div class="card-body doux">Aucune commission.</div></div>
+{% endfor %}
+{% endblock %}

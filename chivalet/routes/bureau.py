@@ -47,9 +47,11 @@ def tableau(request: Request, ctx: Contexte = Depends(bureau)) -> Response:
         "a_verifier": compte(select(Depot.id).join(Demande).where(Depot.statut == "recu", Demande.sante.is_(False))),
         "a_rattacher": compte(select(Paiement.id).where(Paiement.rattache.is_(False))),
     }
+    from .. import heures
     from ..annees import annee_courante
 
     chiffres["annee"] = annee_courante(db)
+    chiffres["heures"] = len(heures.a_valider(db, ctx.utilisateur, chiffres["annee"]))
     return page(request, ctx, "bureau/tableau.html", chiffres=chiffres, retards=services.accueils_en_retard(db),
                 classes=_classes(ctx))
 

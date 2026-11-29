@@ -1,0 +1,28 @@
+{% from "heures/_outils.html" import h %}
+{% if a_valider %}
+<form method="post" action="/heures/valider-tout" id="tout"><input type="hidden" name="csrf" value="{{ csrf }}">{% for d in a_valider %}<input type="hidden" name="ids" value="{{ d.id }}">{% endfor %}</form>
+<div class="card mb-2"><div class="list-group list-group-flush">
+{% for d in a_valider %}
+  <div class="list-group-item">
+    <div class="d-flex flex-wrap gap-2 align-items-baseline">
+      <strong class="flex-grow-1">{{ d.utilisateur.nom }}</strong>
+      <span class="petit doux">{{ d.date|date_fr }}</span><span>{{ h(d.total) }}</span>
+    </div>
+    <div class="petit">{{ d.evenement.nom if d.evenement else "Commission " ~ d.commission.nom }} · {{ d.libelle }}
+      {% if d.preparation %} · prépa {{ h(d.preparation) }}{% endif %}{% if d.participation %} · jour J {{ h(d.participation) }}{% endif %}
+      {% if d.declare_par_id and d.declare_par_id != d.utilisateur_id %} · déclaré par {{ d.declare_par.nom }}{% endif %}</div>
+    {% if d.commentaire %}<div class="petit doux">« {{ d.commentaire }} »</div>{% endif %}
+    {% if d.tache and d.utilisateur_id not in d.tache.inscriptions|map(attribute='utilisateur_id')|list %}<div class="petit text-danger">N'était pas inscrit à cette tâche.</div>{% endif %}
+    <form method="post" action="/heures/declarations/{{ d.id }}/traiter" class="d-flex flex-wrap gap-2 mt-2"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-sm btn-primary" name="action" value="valider">Valider</button>
+      <label class="visually-hidden" for="m{{ d.id }}">Motif du refus</label>
+      <input class="form-control form-control-sm w-auto flex-grow-1" id="m{{ d.id }}" name="motif" maxlength="300" placeholder="Motif si vous refusez">
+      <button class="btn btn-sm btn-outline-secondary" name="action" value="refuser">Refuser</button>
+    </form>
+  </div>
+{% endfor %}
+</div></div>
+{% if a_valider|length > 1 %}<button class="btn btn-sm btn-outline-primary mb-3" form="tout" data-confirmer="Valider les {{ a_valider|length }} déclarations ?">Tout valider</button>{% endif %}
+{% else %}
+<div class="card mb-3"><div class="card-body doux">Rien à valider. Personne ne valide ses propres heures : les vôtres vont à un autre responsable ou au bureau.</div></div>
+{% endif %}

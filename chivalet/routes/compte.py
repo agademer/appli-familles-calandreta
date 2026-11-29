@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse, Response
 from .. import services
 from ..securite import verifier_mot_de_passe
 from ..services import Refus
-from ..web import Contexte, connecte, fermer_toutes_sessions, formulaire, page, rediriger, retour_si_refus, texte
+from ..web import Contexte, accueil, connecte, fermer_toutes_sessions, formulaire, page, rediriger, retour_si_refus, texte
 
 routeur = APIRouter(prefix="/compte")
 
@@ -97,10 +97,10 @@ async def mot_de_passe(request: Request, ctx: Contexte = Depends(connecte)) -> R
 async def changer_espace(request: Request, ctx: Contexte = Depends(connecte)) -> Response:
     f = await formulaire(request, ctx)
     e = texte(f, "espace", 20)
-    if e in ctx.utilisateur.espaces and ctx.session:
+    if e in ctx.espaces and ctx.session:
         ctx.session.espace = e
         ctx.db.commit()
-        return rediriger(f"/{e}")
+        return rediriger(accueil(e))
     return rediriger("/")
 
 

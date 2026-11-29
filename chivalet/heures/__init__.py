@@ -45,6 +45,8 @@ from .roles import (  # noqa: F401
     categories_connues,
     commissions_membre,
     commissions_responsable,
+    dans_perimetre,
+    espaces_heures,
     est_parent,
     est_porteur,
     peut_gerer_evenement,

@@ -55,7 +55,8 @@
             <a class="nav-link dropdown-toggle {% if oras %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-clock-history" aria-hidden="true"></i> {{ t("Oras") }}</a>
             <ul class="dropdown-menu">
               <li><a class="dropdown-item" href="/heures/bureau">{{ t("Heures des parents") }}</a></li>
-              <li><a class="dropdown-item" href="/heures/gestion">{{ t("Événements et validations") }}</a></li>
+              <li><a class="dropdown-item" href="/heures/gestion">{{ t("Événements") }}</a></li>
+              <li><a class="dropdown-item" href="/heures/a-valider">{{ t("Heures à valider") }}</a></li>
               <li><a class="dropdown-item" href="/heures/commissions">{{ t("Commissions") }}</a></li>
               <li><a class="dropdown-item" href="/heures/cautions">{{ t("Cautions") }}</a></li>
               <li><hr class="dropdown-divider"></li>
@@ -79,15 +80,24 @@
           {{ lien("/nouvelles", "Novèlas", "newspaper") }}
           {{ lien("/agenda", "Agenda", "calendar3") }}
           {{ lien("/sortie", "Sortie", "signpost-split") }}
+        {% elif espace == "commission" %}
+          {{ lien("/heures/gestion", "Événements", "calendar-event", True) }}
+          {{ lien("/heures/a-valider", "À valider", "check2-square") }}
+          {{ lien("/heures/mes-commissions", "Mes commissions", "people") }}
+          {{ lien("/heures", "Mes heures", "clock-history", True) }}
+        {% elif espace == "porteur" %}
+          {{ lien("/heures/gestion", "Mes projets", "flag", True) }}
+          {{ lien("/heures/a-valider", "À valider", "check2-square") }}
+          {{ lien("/heures", "Mes heures", "clock-history", True) }}
         {% endif %}
       </ul>
       <div class="d-flex flex-wrap flex-xl-nowrap align-items-center gap-2 py-2 py-xl-0">
-        {% if moi.espaces|length > 1 %}
+        {% if espaces|length > 1 %}
         <form method="post" action="/compte/espace" class="selecteur-espace">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <label class="visually-hidden" for="choix-espace">Espace</label>
           <select id="choix-espace" name="espace" class="form-select form-select-sm" data-envoi-auto>
-            {% for e in moi.espaces %}<option value="{{ e }}" {% if e == espace %}selected{% endif %}>{{ t("Espace") }} {{ t(NOMS_ROLES[e])|lower }}</option>{% endfor %}
+            {% for e in espaces %}<option value="{{ e }}" {% if e == espace %}selected{% endif %}>{{ t("Espace") }} {{ t(NOMS_ESPACES[e])|lower }}</option>{% endfor %}
           </select>
         </form>
         {% endif %}

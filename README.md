@@ -122,9 +122,12 @@ relances, bilan pour l'AG).
   « Je m'inscris » (noms des inscrits visibles), « Déclarer mes heures » après l'événement (ou pour un travail en
   commission), heures données à un autre parent, « Corriger et renvoyer » après un refus, rejoindre une commission,
   poser une question au porteur ou au responsable.
-- **Porteurs de projet et responsables de commission** : « Événements et validations » : créer un événement (les
-  responsables, dans leur commission), tâches avec horaires et places, présents cochés (heures validées d'un coup),
-  validation ou refus avec motif, « Écrire aux inscrits » ou aux membres. **Personne ne valide ses propres heures.**
+- **Porteurs de projet et responsables de commission** : chacun a son espace, dans le choix d'espace en haut
+  (« Espace commission », « Espace porteur »). L'espace commission montre les événements et les heures de SA
+  commission, avec ses membres ; l'espace porteur montre SES projets et les heures déclarées dessus. Créer un
+  événement (les responsables, dans leur commission), tâches avec horaires et places, présents cochés (heures validées
+  d'un coup), validation ou refus avec motif, « Écrire aux inscrits » ou aux membres. **Personne ne valide ses propres
+  heures.** Le bureau nomme les responsables depuis la fiche de la personne (Équipe), où tous ses rôles sont visibles.
 - **Bureau** (menu Oras) : tableau de tous les parents avec filtres, fiche d'un parent (forfait, heures dues
   particulières, heures ajoutées ou retirées avec motif), commissions et responsables, cautions, réglages de l'année
   (heures dues, catégories, commissions comptées ou non, relances), bilan pour l'AG sans aucun nom (imprimable),

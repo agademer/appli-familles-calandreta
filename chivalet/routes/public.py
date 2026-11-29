@@ -25,6 +25,7 @@ from ..web import (
     retour_si_refus,
     texte,
 )
+from ..web import accueil as accueil_de
 
 routeur = APIRouter()
 
@@ -47,7 +48,7 @@ def _trop_d_essais(ctx: Contexte, ip: str, email: str) -> bool:
 def accueil(ctx: Contexte = Depends(contexte)) -> Response:
     if not ctx.utilisateur:
         return rediriger("/connexion")
-    return rediriger(f"/{ctx.espace}" if ctx.espace else "/attente")
+    return rediriger(accueil_de(ctx.espace))
 
 
 @routeur.get("/connexion")

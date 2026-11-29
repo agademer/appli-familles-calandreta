@@ -97,3 +97,44 @@ def _heures(v: float | str, nom: str, negatif: bool = False) -> float:
     if (x < 0 and not negatif) or abs(x) > HEURES_MAX:
         raise Refus(f"{nom} : entre 0 et {HEURES_MAX:g} heures.")
     return round(x * 2) / 2
+
+
+def espaces_heures(db: Session, u: Utilisateur) -> list[str]:
+    """Espaces en plus pour les heures : « commission » (responsable d'une commission), « porteur » (d'un événement
+    de l'année). Comme dans la première version, ils apparaissent dans le choix d'espace."""
+    from ..annees import annee_courante
+
+    e = []
+    if db.scalar(select(MembreCommission.commission_id).where(MembreCommission.utilisateur_id == u.id,
+                                                               MembreCommission.responsable.is_(True)).limit(1)):
+        e.append("commission")
+    if db.scalar(select(EvenementHeures.id).where(EvenementHeures.annee == annee_courante(db),
+                                                  EvenementHeures.porteurs.any(Utilisateur.id == u.id)).limit(1)):
+        e.append("porteur")
+    return e
+
+
+def dans_perimetre(db: Session, u: Utilisateur, espace: str):
+    """Ce que montre chaque espace : « porteur » = mes projets, « commission » = ce qui touche mes commissions,
+    sinon (bureau…) tout ce que la personne peut gérer. Renvoie deux tests : (événement → bool, déclaration → bool)."""
+    if espace == "porteur":
+        def ev_ok(e: EvenementHeures) -> bool:
+            return est_porteur(u, e)
+
+        def decl_ok(d: Declaration) -> bool:
+            return d.evenement is not None and est_porteur(u, d.evenement)
+    elif espace == "commission":
+        miennes = {c.id for c in commissions_responsable(db, u)}
+
+        def ev_ok(e: EvenementHeures) -> bool:
+            return e.commission_id in miennes
+
+        def decl_ok(d: Declaration) -> bool:
+            return (d.evenement is not None and d.evenement.commission_id in miennes) or d.commission_id in miennes
+    else:
+        def ev_ok(e: EvenementHeures) -> bool:
+            return peut_gerer_evenement(u, e)
+
+        def decl_ok(d: Declaration) -> bool:
+            return True
+    return ev_ok, decl_ok

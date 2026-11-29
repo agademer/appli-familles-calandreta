@@ -59,7 +59,42 @@ def compte(uid: int, request: Request, ctx: Contexte = Depends(equipe)) -> Respo
     journal = ctx.db.scalars(select(Journal).where(or_(Journal.utilisateur_id == u.id, Journal.detail.contains(u.email, autoescape=True)))
                              .order_by(Journal.id.desc()).limit(30)).all()
     return page(request, ctx, "equipe/compte.html", cible=u, classes=_classes(ctx), journal=journal,
-                demande=ctx.db.get(DemandeEnseignant, u.id))
+                demande=ctx.db.get(DemandeEnseignant, u.id), **_roles_heures(ctx, u))
+
+
+def _roles_heures(ctx: Contexte, u: Utilisateur) -> dict:
+    """Pour la fiche : commissions (membre, responsable) et événements de l'année dont la personne est porteuse."""
+    from ..annees import annee_courante
+    from ..models import Commission, EvenementHeures, MembreCommission
+
+    if not u.famille_id:
+        return {"commissions": [], "membres": {}, "porte": []}
+    db = ctx.db
+    membres = {m.commission_id: m for m in db.scalars(select(MembreCommission).where(MembreCommission.utilisateur_id == u.id))}
+    porte = db.scalars(select(EvenementHeures).where(EvenementHeures.annee == annee_courante(db),
+                                                     EvenementHeures.porteurs.any(Utilisateur.id == u.id))
+                       .order_by(EvenementHeures.date)).all()
+    commissions = db.scalars(select(Commission).where(Commission.active.is_(True)).order_by(Commission.nom)).all()
+    return {"commissions": commissions, "membres": membres, "porte": porte}
+
+
+@routeur.post("/comptes/{uid}/commissions")
+async def responsabilites(uid: int, request: Request, ctx: Contexte = Depends(equipe)) -> Response:
+    """Le bureau coche les commissions dont la personne est responsable."""
+    from .. import heures
+    from ..models import Commission, MembreCommission
+
+    f = await formulaire(request, ctx)
+    u = trouver(ctx, Utilisateur, uid)
+    voulues = {int(x) for x in liste(f, "responsable") if x.isdigit()}
+    retour_si_refus(request, f"/equipe/comptes/{uid}#heures")
+    actuelles = {m.commission_id for m in ctx.db.scalars(select(MembreCommission).where(
+        MembreCommission.utilisateur_id == u.id, MembreCommission.responsable.is_(True)))}
+    for cid in voulues ^ actuelles:
+        c = trouver(ctx, Commission, cid)
+        heures.nommer_responsable(ctx.db, ctx.utilisateur, c, u, cid in voulues)
+    ctx.db.commit()
+    return rediriger(f"/equipe/comptes/{uid}#heures", "Responsabilités enregistrées.")
 
 
 @routeur.post("/comptes/{uid}/roles")

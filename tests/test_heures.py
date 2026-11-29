@@ -61,7 +61,7 @@ def test_pages_ouvertes_selon_les_roles(nav):
     assert c.get("/heures/gestion").status_code == 403  # ni porteuse ni responsable
     assert c.get("/heures/bureau").status_code == 403
     a = parent(nav, "ana.garcia@exemple.fr")
-    assert "Griller les châtaignes" in a.get("/heures/gestion").text
+    assert "Griller les châtaignes" in a.get("/heures/a-valider").text
     b = bureau(nav)
     for url in ["/heures/bureau", "/heures/gestion", "/heures/commissions", "/heures/commissions/2", "/heures/cautions",
                 "/heures/reglages", "/heures/bilan", f"/heures/parents/{CLAIRE}", "/heures"]:
@@ -101,7 +101,7 @@ def test_declarer_valider_refuser(nav):
     assert "déjà déclarées" in r.text
     # Ana (porteuse) valide la déclaration de Claire, pas la sienne
     a = parent(nav, "ana.garcia@exemple.fr")
-    page = a.get("/heures/gestion").text
+    page = a.get("/heures/a-valider").text
     assert "Claire Martin" in page
     r = a.post("/heures/declarations/2/traiter", {"action": "valider"})
     assert "Personne ne valide ses propres heures" in r.text
@@ -285,3 +285,40 @@ def test_import_heures_asso(appli, tmp_path):
         r2 = importer(db, seeds)  # relancé : rien n'est doublé
         assert (r2.commissions, r2.evenements, r2.heures) == (0, 0, 0)
     assert SituationHeures  # import utilisé
+
+
+def test_espaces_commission_et_porteur(nav):
+    """Comme dans la première version : la responsable de commission et la porteuse de projet ont leur espace."""
+    a = parent(nav, "ana.garcia@exemple.fr")
+    r = a.get("/parent")
+    assert 'value="commission"' in r.text and 'value="porteur"' in r.text  # choix d'espace
+    r = a.post("/compte/espace", {"espace": "commission"})
+    assert r.url.path == "/heures/gestion" and "Heures à valider" in r.text and "Ma commission" in r.text
+    assert "Eveniments Lucratifs" in a.get("/heures/mes-commissions").text
+    # espace Commission : les événements de SA commission (le Loto), pas la Castanhada d'une autre commission
+    r = a.get("/heures/gestion").text
+    assert "Eveniments Lucratifs" in r and "Loto de Nadal" in r and "Castanhada" not in r
+    assert "Claire Martin" not in a.get("/heures/a-valider").text  # ses heures de Castanhada ne concernent pas la commission
+    # espace Porteur : ses projets (Castanhada et Loto), et les heures à valider sur ces projets
+    a.post("/compte/espace", {"espace": "porteur"})
+    r = a.get("/heures/gestion").text
+    assert "Mes projets" in r and "Castanhada" in r and "Loto de Nadal" in r and "Nouvel événement" not in r
+    assert "Claire Martin" in a.get("/heures/a-valider").text
+    c = parent(nav, "claire.martin@exemple.fr")
+    assert 'value="commission"' not in c.get("/parent").text
+    assert c.post("/compte/espace", {"espace": "commission"}).url.path == "/parent"  # pas son espace
+
+
+def test_fiche_personne_avec_tous_les_roles(nav):
+    """La fiche d'une personne (Équipe) montre et règle aussi ses rôles d'heures associatives."""
+    b = bureau(nav)
+    r = b.get(f"/equipe/comptes/{ANA}")
+    assert "Heures associatives" in r.text and "Loto de Nadal" in r.text  # porteuse
+    b.post(f"/equipe/comptes/{CLAIRE}/commissions", {"responsable": ["7"]})
+    with session_db() as db:
+        assert db.get(MembreCommission, (7, CLAIRE)).responsable
+    b.post(f"/equipe/comptes/{CLAIRE}/commissions", {})
+    with session_db() as db:
+        assert not db.get(MembreCommission, (7, CLAIRE)).responsable
+    r = b.post(f"/equipe/comptes/{SOFIA}/commissions", {"responsable": ["2"]})
+    assert "vous-même" in r.text  # personne ne se nomme soi-même

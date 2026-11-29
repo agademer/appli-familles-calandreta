@@ -25,12 +25,36 @@ routeur = APIRouter(prefix="/heures")
 def gestion(request: Request, ctx: Contexte = Depends(_gestion)) -> Response:
     db, u = ctx.db, ctx.utilisateur
     annee = annee_courante(db)
+    vue = ctx.espace if ctx.espace in ("commission", "porteur") else "bureau"
+    ev_ok, decl_ok = h.dans_perimetre(db, u, vue)
     tous = db.scalars(select(EvenementHeures).where(EvenementHeures.annee == annee).order_by(EvenementHeures.date)).all()
-    evenements = [e for e in tous if h.peut_gerer_evenement(u, e)]
-    envois = db.scalars(select(Envoi).where(Envoi.auteur_id == u.id).order_by(Envoi.le.desc()).limit(20)).all()
-    return page(request, ctx, "heures/gestion.html", annee=annee, evenements=evenements, a_valider=h.a_valider(db, u, annee),
-                commissions=db.scalars(select(Commission).where(Commission.active.is_(True)).order_by(Commission.nom)).all()
-                if u.a_role("bureau") else h.commissions_responsable(db, u), envois=envois, aujourdhui=date.today())
+    evenements = [e for e in tous if h.peut_gerer_evenement(u, e) and ev_ok(e)]
+    aujourdhui = date.today()
+    envois = db.scalars(select(Envoi).where(Envoi.auteur_id == u.id).order_by(Envoi.le.desc()).limit(10)).all()
+    return page(request, ctx, "heures/gestion.html", annee=annee, vue=vue, aujourdhui=aujourdhui, envois=envois,
+                a_venir=[e for e in evenements if e.date >= aujourdhui], passes=[e for e in evenements if e.date < aujourdhui][::-1],
+                a_valider=[d for d in h.a_valider(db, u, annee) if decl_ok(d)],
+                commissions=h.commissions_responsable(db, u) if vue == "commission" else [],
+                peut_creer=vue != "porteur" and (u.a_role("bureau") or bool(h.commissions_responsable(db, u))))
+
+
+@routeur.get("/a-valider")
+def a_valider(request: Request, ctx: Contexte = Depends(_gestion)) -> Response:
+    """Les heures déclarées que je peux valider (jamais les miennes)."""
+    annee = annee_courante(ctx.db)
+    vue = ctx.espace if ctx.espace in ("commission", "porteur") else "bureau"
+    _, decl_ok = h.dans_perimetre(ctx.db, ctx.utilisateur, vue)
+    return page(request, ctx, "heures/a_valider.html", vue=vue,
+                a_valider=[d for d in h.a_valider(ctx.db, ctx.utilisateur, annee) if decl_ok(d)])
+
+
+@routeur.get("/mes-commissions")
+def mes_commissions(request: Request, ctx: Contexte = Depends(_gestion)) -> Response:
+    """Responsable de commission : ses commissions, leurs membres, écrire aux membres."""
+    db, u = ctx.db, ctx.utilisateur
+    cs = db.scalars(select(Commission).where(Commission.active.is_(True)).order_by(Commission.nom)).all() \
+        if u.a_role("bureau") else h.commissions_responsable(db, u)
+    return page(request, ctx, "heures/mes_commissions.html", commissions=cs)
 
 
 def _form_evenement(request: Request, ctx: Contexte, ev: EvenementHeures | None = None, statut: int = 200, **v) -> Response:
@@ -134,7 +158,7 @@ async def traiter(did: int, request: Request, ctx: Contexte = Depends(_gestion))
     f = await formulaire(request, ctx)
     d = trouver(ctx, Declaration, did)
     retour = texte(f, "retour", 80)
-    retour = retour if retour.startswith("/heures") else "/heures/gestion#a-valider"
+    retour = retour if retour.startswith("/heures") else "/heures/a-valider"
     retour_si_refus(request, retour)
     h.traiter(ctx.db, ctx.utilisateur, d, texte(f, "action", 10) == "valider", texte(f, "motif", 300))
     ctx.db.commit()
@@ -151,7 +175,7 @@ async def valider_tout(request: Request, ctx: Contexte = Depends(_gestion)) -> R
             h.traiter(ctx.db, ctx.utilisateur, d, True)
             n += 1
     ctx.db.commit()
-    return rediriger("/heures/gestion#a-valider", f"{n} déclaration(s) validée(s).")
+    return rediriger("/heures/a-valider", f"{n} déclaration(s) validée(s).")
 
 
 @routeur.get("/ecrire")

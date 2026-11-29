@@ -10,7 +10,7 @@
         <dt class="col-4">Nom</dt><dd class="col-8">{{ moi.nom }}</dd>
         <dt class="col-4">Mail</dt><dd class="col-8">{{ moi.email }}</dd>
         <dt class="col-4">Rôles</dt><dd class="col-8">
-          {% for e in moi.espaces %}<span class="pastille p-info me-1">{{ NOMS_ROLES[e] }}</span>{% else %}<span class="doux">aucun pour l'instant</span>{% endfor %}
+          {% for e in espaces %}<span class="pastille p-info me-1">{{ NOMS_ESPACES[e] }}</span>{% else %}<span class="doux">aucun pour l'instant</span>{% endfor %}
           {% if moi.fonction %}<span class="doux">· {{ moi.fonction }}</span>{% endif %}
         </dd>
       </dl>

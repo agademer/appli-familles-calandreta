@@ -80,6 +80,11 @@ propres heures. **Reprise des données** : commande `importer-heures` (dossier `
   de plus de 310 lignes (avant : jusqu'à 780), longues fonctions découpées en étapes nommées, refus des règles traités une seule fois pour
   toute l'appli (`retour_si_refus`), test qui ouvre toutes les pages de chaque rôle. 91 tests. Prochaine étape :
   l'habillage « vraie appli » (onglets en bas, cartes, panneaux, charte), sans toucher au moteur.
+- 27 nov. 2026 : v1.5.2, sur l'interface d'origine : espaces Commission et Porteur dans le choix d'espace, chacun avec
+  son contenu (événements et heures de sa commission / de ses projets), page « Heures à valider », page « Mes
+  commissions », rôles d'heures visibles et réglables sur la fiche d'une personne, personne ne se nomme lui-même
+  responsable, heures à valider sur le tableau de bord du bureau. 93 tests. L'habillage « vraie appli » (1.6) est
+  gardé de côté : l'ergonomie sera revue à la fin, une fois les services testés, avec Chloé.
 
 ## Ce qu'il reste avant d'ouvrir aux familles
 

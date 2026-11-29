@@ -115,7 +115,7 @@ details>summary{cursor:pointer;font-weight:600;color:var(--action)}
 .tableau-croise thead th{vertical-align:bottom;min-width:7rem;white-space:normal}
 details>summary.btn{list-style:none}
 details>summary.btn::-webkit-details-marker{display:none}
-.selecteur-espace .form-select{min-width:10rem}
+.selecteur-espace .form-select{min-width:12rem}
 .list-group-item-action{color:var(--encre)}
 /* heures associatives */
 .jauge-heures{display:block;width:100%;height:.8rem;border-radius:999px;overflow:hidden}
