@@ -24,7 +24,7 @@ if not exist "%CHIVALET_DONNEES%\chivalet.db" (
 )
 echo.
 echo  L'appli tourne : ne fermez pas cette fenetre. Pour arreter, fermez-la.
-echo  Comptes d'essai : voir LISEZ-MOI.md (mot de passe : essai-chivalet)
+echo  Comptes d'essai : voir README.md (mot de passe : essai-chivalet)
 echo.
 start "" http://127.0.0.1:8000
 ".venv\Scripts\python.exe" -m chivalet demarrer

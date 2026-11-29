@@ -22,7 +22,26 @@ def _demandes_accueil(ctx: Contexte) -> list[Utilisateur]:
 
 @routeur.get("")
 def accueil(request: Request, ctx: Contexte = Depends(parent)) -> Response:
-    return page(request, ctx, "parent/accueil.html", famille=ctx.utilisateur.famille, demandes=_demandes_accueil(ctx))
+    from datetime import date
+
+    from .. import informations as info
+    from ..models import Publication
+
+    db, u = ctx.db, ctx.utilisateur
+    visibles = info.filtre_visibles(db, u, "parent")
+    pubs = db.scalars(select(Publication).where(visibles).order_by(Publication.cree_le.desc()).limit(5)).all()
+    a_venir = db.scalars(select(Publication).where(visibles, Publication.type == "evenement",
+                                                   Publication.date_evenement >= date.today())
+                         .order_by(Publication.date_evenement).limit(3)).all()
+    reponses = {p.id: info.reponse_famille(db, p, u.famille_id) for p in [*pubs, *a_venir]}
+    # à répondre : publications récentes qui demandent une réponse et n'en ont pas encore
+    a_repondre = db.scalars(select(Publication).where(visibles, Publication.reponse != "aucune",
+                                                      Publication.cree_le >= maintenant() - timedelta(days=60))
+                            .order_by(Publication.cree_le.desc())).all()
+    a_repondre = [p for p in a_repondre if not info.reponse_famille(db, p, u.famille_id)
+                  and not (p.date_evenement and p.date_evenement < date.today())]
+    return page(request, ctx, "parent/accueil.html", famille=u.famille, demandes=_demandes_accueil(ctx),
+                pubs=pubs, a_venir=a_venir, reponses=reponses, a_repondre=a_repondre)
 
 
 @routeur.get("/famille")

@@ -58,7 +58,25 @@ def date_heure_fr(d: datetime | None) -> str:
     return f"{date_fr(loc)} à {loc.hour:02d} h {loc.minute:02d}"
 
 
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MOIS_LONGS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+              "novembre", "décembre"]
+
+
+def date_long(d: date | None) -> str:
+    """« jeudi 4 décembre 2026 »"""
+    if d is None:
+        return ""
+    return f"{JOURS[d.weekday()]} {d.day} {MOIS_LONGS[d.month - 1]} {d.year}"
+
+
+def mois_annee(d: date) -> str:
+    return f"{MOIS_LONGS[d.month - 1]} {d.year}"
+
+
 gabarits.env.filters["date_fr"] = date_fr
+gabarits.env.filters["date_long"] = date_long
+gabarits.env.filters["mois_annee"] = mois_annee
 gabarits.env.filters["date_heure_fr"] = date_heure_fr
 gabarits.env.globals["NIVEAUX"] = NIVEAUX
 gabarits.env.globals["NOMS_ROLES"] = NOMS_ROLES
@@ -226,7 +244,7 @@ def _meme_origine(request: Request) -> bool:
 
 async def formulaire(request: Request, ctx: Contexte) -> dict[str, Any]:
     """Lit un formulaire envoyé après avoir vérifié qu'il vient bien d'une page de l'appli."""
-    donnees = await request.form()
+    donnees = await request.form(max_files=20, max_fields=500)
     recu = str(donnees.get("csrf", ""))
     attendu = ctx.session.csrf if ctx.session else request.cookies.get(COOKIE_CSRF, "")
     if not attendu or not egal(recu, attendu) or not _meme_origine(request):
@@ -264,7 +282,16 @@ def entier(f: dict[str, Any], cle: str) -> int | None:
 # ---------------------------------------------------------------- rendu des pages
 
 def page(request: Request, ctx: Contexte, gabarit: str, statut: int = 200, **valeurs: Any) -> Response:
+    nb_notifs = 0
+    if ctx.utilisateur:
+        from sqlalchemy import func as _f
+
+        from .models import Notification
+
+        nb_notifs = ctx.db.scalar(select(_f.count()).select_from(Notification).where(
+            Notification.utilisateur_id == ctx.utilisateur.id, Notification.lu.is_(False))) or 0
     valeurs.update(
+        nb_notifs=nb_notifs,
         request=request,
         moi=ctx.utilisateur,
         espace=ctx.espace,
@@ -277,3 +304,16 @@ def page(request: Request, ctx: Contexte, gabarit: str, statut: int = 200, **val
     if valeurs["message"]:
         r.delete_cookie(COOKIE_FLASH, path="/")
     return r
+
+
+async def fichiers(f: dict[str, Any], cle: str) -> list[tuple[str, bytes]]:
+    """Fichiers envoyés dans un champ <input type=file multiple> : [(nom, contenu)]."""
+    v = f.get(cle, [])
+    v = v if isinstance(v, list) else [v]
+    sortie = []
+    for x in v:
+        if hasattr(x, "read") and getattr(x, "filename", ""):
+            contenu = await x.read()
+            if contenu:
+                sortie.append((str(x.filename)[:120], contenu))
+    return sortie

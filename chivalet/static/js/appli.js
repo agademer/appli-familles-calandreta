@@ -50,4 +50,11 @@
   }
   document.addEventListener("change", function (ev) { if (ev.target.id === "role-enseignant") majClasses(); });
   majClasses();
+
+  // Formulaire « Publier » : date, heure et lieu seulement pour un événement
+  document.addEventListener("change", function (ev) {
+    if (!ev.target.matches("[data-type-publication]")) return;
+    var z = document.getElementById("zone-evenement");
+    if (z) z.hidden = ev.target.value !== "evenement";
+  });
 })();

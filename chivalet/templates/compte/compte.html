@@ -24,11 +24,10 @@
         <div class="mb-3">
           <label class="form-label" for="notif">Je veux être prévenu</label>
           <select class="form-select" id="notif" name="notifications">
-            <option value="mail" {% if moi.notifications == "mail" %}selected{% endif %}>par mail</option>
-            <option value="telephone" {% if moi.notifications == "telephone" %}selected{% endif %}>sur le téléphone (appli installée)</option>
-            <option value="les_deux" {% if moi.notifications == "les_deux" %}selected{% endif %}>les deux</option>
+            <option value="mail" {% if moi.notifications in ("mail", "les_deux") %}selected{% endif %}>dans l'appli (cloche) et par mail</option>
+            <option value="telephone" {% if moi.notifications == "telephone" %}selected{% endif %}>seulement dans l'appli (cloche)</option>
           </select>
-          <div class="form-text">Les notifications sur le téléphone arriveront avec une prochaine version ; d'ici là, tout passe par mail.</div>
+          <div class="form-text">Les notifications sur l'écran du téléphone arriveront avec une prochaine version.</div>
         </div>
         <button class="btn btn-primary" type="submit">Enregistrer</button>
       </form>

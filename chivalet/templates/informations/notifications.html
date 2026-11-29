@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titre %}Notifications{% endblock %}
+{% block contenu %}
+<h1 class="mb-1">Notifications</h1>
+<p class="petit doux">Les 100 dernières. Pour les recevoir aussi par mail (ou plus par mail), réglez-le dans <a href="/compte">Mon compte</a>.</p>
+<div class="card"><div class="list-group list-group-flush">
+{% for n in lignes %}
+  <div class="list-group-item {% if n.id in nouvelles_ids %}notif-nouvelle{% endif %}">
+    <div class="petit doux">{% if n.id in nouvelles_ids %}<span class="pastille p-refaire me-1">nouveau</span>{% endif %}{{ n.le|date_heure_fr }}</div>
+    {% if n.lien %}<a class="fw-semibold" href="{{ n.lien }}">{{ n.titre }}</a>{% else %}<span class="fw-semibold">{{ n.titre }}</span>{% endif %}
+    {% if n.texte %}<div class="petit doux texte-pub mt-1">{{ n.texte|truncate(300) }}</div>{% endif %}
+  </div>
+{% else %}<div class="list-group-item doux">Aucune notification.</div>{% endfor %}
+</div></div>
+{% endblock %}

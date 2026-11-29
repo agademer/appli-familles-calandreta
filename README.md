@@ -1,8 +1,9 @@
-# Appli Chivalet – version Python (livrable 1)
+# Appli Chivalet – version Python (livrables 1 et 2)
 
 L'appli des familles de la Calandreta Dau Chivalet, réécrite en Python (FastAPI, Jinja2 + Bootstrap, SQLAlchemy + SQLite).
-Elle reprend le cahier des charges de la version PocketBase. Ce premier livrable contient le **socle** : comptes, familles,
-classes, rôles, invitations et validations. Il est prêt à être mis en ligne sur Alwaysdata. Le reste arrive par livrables
+Elle reprend le cahier des charges de la version PocketBase. Elle contient le **socle** (livrable 1 : comptes, familles,
+classes, rôles, invitations et validations) et les **informations** (livrable 2 : annonces, événements, agenda, vie de
+classe avec photos, réponses des familles, cloche des notifications). Il est prêt à être mis en ligne sur Alwaysdata. Le reste arrive par livrables
 (voir `docs/plan-livrables.md`).
 
 ## Essayer sur un ordinateur (familles inventées)
@@ -42,7 +43,7 @@ python -m venv .venv
 
 Autres commandes : `python -m chivalet --help` (sauvegarder, verifier, creer-compte, donnees-exemple…).
 Le dossier de données est `donnees/` à côté de l'appli, ou celui indiqué par la variable `CHIVALET_DONNEES`.
-On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.0.1.zip`, puis commande `chivalet`.
+On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.1.0.zip`, puis commande `chivalet`.
 
 ## Ce que fait ce livrable
 
@@ -65,6 +66,18 @@ On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.
 - **Mails** envoyés par une file d'attente (réessais automatiques), journal des mails pour le bureau,
   **journal des actions sensibles** pour le bureau et la direction.
 - Thème clair et sombre aux couleurs de la charte, utilisable sur téléphone, installable comme une appli.
+
+## Livrable 2 : les informations
+
+- **Publier** (bureau et direction pour l'école ou une classe, enseignants pour leurs classes) : annonce, événement daté
+  (heure, lieu) ou nouvelle de la classe, avec jusqu'à 10 photos. Les familles concernées sont prévenues (cloche, et mail
+  selon leur choix dans « Mon compte »).
+- **Photos** réduites, redressées, sans informations cachées (lieu de prise de vue…), visibles seulement des familles
+  concernées. L'auteur voit la liste des élèves dont la famille refuse les photos ou n'a pas répondu.
+- **Réponses** « J'ai lu » ou « Je participe » ; l'auteur, le bureau et la direction voient qui a répondu et qui ne l'a pas fait.
+- **Agenda** des événements à venir (et passés), **accueil des parents** avec « À faire » (réponses attendues), « À venir »
+  et les dernières nouvelles, **cloche** des notifications.
+- Les destinataires d'une publication ne changent plus après coup (supprimer et republier au besoin).
 
 ## Sécurité, en bref
 

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titre %}Agenda{% endblock %}
+{% block contenu %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="flex-grow-1 mb-0">Agenda{% if passes %} : événements passés{% endif %}</h1>
+  {% if passes %}<a class="btn btn-sm btn-outline-secondary" href="/agenda">À venir</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="/agenda?passes=1">Événements passés</a>{% endif %}
+</div>
+{% set ns = namespace(mois="") %}
+{% for p in evts %}
+  {% set m = p.date_evenement|mois_annee %}
+  {% if m != ns.mois %}{% set ns.mois = m %}<h2 class="mt-3 text-capitalize">{{ m }}</h2>{% endif %}
+  <div class="card mb-2 ligne-agenda"><div class="card-body d-flex gap-3 align-items-start">
+    <div class="jour-agenda"><span>{{ p.date_evenement.day }}</span><small>{{ (p.date_evenement|date_long).split(' ')[0][:3] }}.</small></div>
+    <div class="flex-grow-1">
+      <a class="lien-titre fw-bold" href="/nouvelles/{{ p.id }}">{{ p.titre }}</a>
+      <div class="petit doux">{% if p.heure %}{{ p.heure }} · {% endif %}{% if p.lieu %}{{ p.lieu }} · {% endif %}{{ p.classe.nom if p.classe else "Toute l'école" }}</div>
+      {% if espace == "parent" and p.reponse == "participe" %}
+        {% if reponses.get(p.id) %}<span class="pastille p-valide mt-1">Vous participez</span>{% elif not passes %}<a class="petit" href="/nouvelles/{{ p.id }}">Répondre</a>{% endif %}
+      {% endif %}
+    </div>
+  </div></div>
+{% else %}
+<div class="card"><div class="card-body doux">{{ "Aucun événement passé." if passes else "Aucun événement à venir." }}</div></div>
+{% endfor %}
+{% endblock %}

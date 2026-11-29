@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "appli-chivalet"
-version = "1.0.1"
+version = "1.1.0"
 description = "L'appli des familles de la Calandreta Dau Chivalet"
-readme = "LISEZ-MOI.md"
+readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = [
@@ -17,6 +17,7 @@ dependencies = [
     "alembic>=1.13,<2",
     "python-multipart>=0.0.9",
     "tzdata>=2024.1",
+    "pillow>=10.4",
 ]
 
 [project.optional-dependencies]

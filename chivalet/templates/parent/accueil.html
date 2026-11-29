@@ -13,11 +13,41 @@
 {% endif %}
 <section class="mb-4">
   <h2>À faire</h2>
+  {% if a_repondre %}
+  <div class="card"><div class="list-group list-group-flush">
+    {% for p in a_repondre %}
+    <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+      <div class="flex-grow-1"><a class="lien-titre fw-semibold" href="/nouvelles/{{ p.id }}">{{ p.titre }}</a>
+        <div class="petit doux">{{ "Merci de confirmer la lecture" if p.reponse == "lu" else "Participez-vous ?" }}{% if p.date_evenement %} · {{ p.date_evenement|date_long }}{% endif %}</div></div>
+      <form method="post" action="/nouvelles/{{ p.id }}/repondre"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="retour" value="/parent">
+        <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">{{ "J'ai lu" if p.reponse == "lu" else "Je participe" }}</button></form>
+    </div>
+    {% endfor %}
+  </div></div>
+  {% else %}
   <div class="card"><div class="card-body"><strong>Tout est à jour. Mercé !</strong>
-    <div class="petit doux">Les documents à déposer et les paiements apparaîtront ici.</div></div></div>
+    <div class="petit doux">Les documents à déposer et les paiements apparaîtront aussi ici.</div></div></div>
+  {% endif %}
 </section>
+{% if a_venir %}
+<section class="mb-4">
+  <div class="d-flex align-items-baseline"><h2 class="flex-grow-1">À venir</h2><a class="petit" href="/agenda">Tout l'agenda</a></div>
+  {% for p in a_venir %}
+  <div class="card mb-2"><div class="card-body d-flex gap-3 align-items-center py-2">
+    <div class="jour-agenda"><span>{{ p.date_evenement.day }}</span><small>{{ (p.date_evenement|date_fr).split(' ')[1] }}</small></div>
+    <div class="flex-grow-1"><a class="lien-titre fw-semibold" href="/nouvelles/{{ p.id }}">{{ p.titre }}</a>
+      <div class="petit doux">{{ (p.date_evenement|date_long).split(' ')[0]|capitalize }}{% if p.heure %} · {{ p.heure }}{% endif %}{% if p.lieu %} · {{ p.lieu }}{% endif %}</div></div>
+    {% if reponses.get(p.id) and p.reponse == "participe" %}<span class="pastille p-valide">Vous participez</span>{% endif %}
+  </div></div>
+  {% endfor %}
+</section>
+{% endif %}
 <section>
-  <h2>Las novèlas</h2>
-  <div class="card"><div class="card-body doux">Les annonces de l'école et des classes arrivent avec la prochaine version de l'appli.</div></div>
+  <div class="d-flex align-items-baseline"><h2 class="flex-grow-1">Las novèlas</h2><a class="petit" href="/nouvelles">Tout voir</a></div>
+  {% for p in pubs %}
+    {% with rep = reponses.get(p.id), retour = '/parent#p' ~ p.id %}{% include "partials/carte_publication.html" %}{% endwith %}
+  {% else %}
+  <div class="card"><div class="card-body doux">Rien de publié pour l'instant.</div></div>
+  {% endfor %}
 </section>
 {% endblock %}
