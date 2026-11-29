@@ -97,6 +97,7 @@ def traiter_file() -> int:
 class TravailMails:
     def __init__(self, intervalle: float = 5.0) -> None:
         self.intervalle = intervalle
+        self._dernier_jour_rappels = None
         self._stop = threading.Event()
         self._fil: threading.Thread | None = None
 
@@ -112,6 +113,27 @@ class TravailMails:
     def _boucle(self) -> None:
         while not self._stop.wait(self.intervalle):
             try:
+                self._rappels()
+            except Exception:  # noqa: BLE001
+                log.exception("Erreur dans les rappels automatiques")
+            try:
                 traiter_file()
             except Exception:  # noqa: BLE001 - le travail de fond ne doit jamais s'arrêter
                 log.exception("Erreur dans l'envoi des mails")
+
+    def _rappels(self) -> None:
+        """Une fois par jour, à partir de 7 h (heure de Paris) : rappels avant les dates limites."""
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        maintenant_paris = datetime.now(ZoneInfo("Europe/Paris"))
+        jour = maintenant_paris.date()
+        if maintenant_paris.hour < 7 or self._dernier_jour_rappels == jour:
+            return
+        from .documents import rappels_du_jour
+
+        with nouvelle_session() as db:
+            n = rappels_du_jour(db, jour)
+            db.commit()
+        self._dernier_jour_rappels = jour
+        log.info("Rappels automatiques du %s : %s famille(s) prévenue(s)", jour, n)

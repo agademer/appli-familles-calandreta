@@ -1,9 +1,10 @@
-# Appli Chivalet – version Python (livrables 1 et 2)
+# Appli Chivalet – version Python (livrables 1 à 3)
 
 L'appli des familles de la Calandreta Dau Chivalet, réécrite en Python (FastAPI, Jinja2 + Bootstrap, SQLAlchemy + SQLite).
 Elle reprend le cahier des charges de la version PocketBase. Elle contient le **socle** (livrable 1 : comptes, familles,
-classes, rôles, invitations et validations) et les **informations** (livrable 2 : annonces, événements, agenda, vie de
-classe avec photos, réponses des familles, cloche des notifications). Il est prêt à être mis en ligne sur Alwaysdata. Le reste arrive par livrables
+classes, rôles, invitations et validations) les **informations** (livrable 2 : annonces, événements, agenda, vie de
+classe avec photos, réponses des familles, cloche des notifications) et les **documents** (livrable 3 : demandes,
+dépôts, validation, fiches de santé, suivi, relances, impression et ZIP). Il est prêt à être mis en ligne sur Alwaysdata. Le reste arrive par livrables
 (voir `docs/plan-livrables.md`).
 
 ## Essayer sur un ordinateur (familles inventées)
@@ -43,7 +44,7 @@ python -m venv .venv
 
 Autres commandes : `python -m chivalet --help` (sauvegarder, verifier, creer-compte, donnees-exemple…).
 Le dossier de données est `donnees/` à côté de l'appli, ou celui indiqué par la variable `CHIVALET_DONNEES`.
-On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.1.0.zip`, puis commande `chivalet`.
+On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.2.0.zip`, puis commande `chivalet`.
 
 ## Ce que fait ce livrable
 
@@ -78,6 +79,23 @@ On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.
 - **Agenda** des événements à venir (et passés), **accueil des parents** avec « À faire » (réponses attendues), « À venir »
   et les dernières nouvelles, **cloche** des notifications.
 - Les destinataires d'une publication ne changent plus après coup (supprimer et republier au besoin).
+
+## Livrable 3 : les documents
+
+- **Demander un document** (bureau et direction : toute l'école, une classe ou quelques familles ; enseignants : leurs
+  classes) : un par famille ou un par enfant, à vérifier ou non, avec un document à remplir joint, un rappel automatique
+  3 ou 7 jours avant la date limite, et la case **« Contient des données de santé »**.
+- **Déposer** : la famille envoie un PDF ou des photos (5 fichiers au plus, par exemple recto et verso) depuis « À faire »
+  ou « Documents » ; les photos sont redressées et réduites. Le bureau peut déposer pour une famille sans appli.
+- **Suivre** : par demande (validés, à vérifier, manquants, filtres), **Valider** ou **À refaire** avec un motif envoyé à
+  la famille, **Relancer** tout le monde ou une famille ; **tableau familles × demandes** ; documents dans la fiche famille.
+- **Imprimer et archiver** : « Tout imprimer » donne un seul PDF (page de garde avec les manquants, puis chaque document
+  avec un bandeau nom, classe, date), « Tous les fichiers » un ZIP rangé par classe, « Marquer comme archivé sur papier »
+  signale ensuite les documents arrivés après.
+- **Santé** : seuls l'enseignant de la classe (pour ses élèves) et la direction ouvrent et valident ces documents ; le
+  bureau voit seulement s'ils sont rendus ; chaque ouverture est notée dans le journal.
+
+Rappels automatiques : ils partent chaque matin à partir de 7 h tant que l'appli tourne (aucune tâche planifiée à régler).
 
 ## Sécurité, en bref
 

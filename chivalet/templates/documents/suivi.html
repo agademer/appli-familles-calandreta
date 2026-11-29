@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "partials/statut.html" import pastille %}
+{% block titre %}{{ d.titre }}{% endblock %}
+{% block contenu %}
+<p class="mb-2"><a href="/documents">← Documents</a></p>
+<div class="d-flex flex-wrap align-items-start gap-2 mb-2">
+  <div class="flex-grow-1">
+    <h1 class="mb-1">{{ d.titre }} {% if d.sante %}<span class="pastille p-classe align-middle"><i class="bi bi-lock" aria-hidden="true"></i> santé</span>{% endif %}</h1>
+    <p class="doux mb-0 petit">Avant le <strong>{{ d.date_limite|date_long }}</strong> · {{ d.classe.nom if d.destinataires == "classe" and d.classe else ("quelques familles" if d.destinataires == "familles" else "toute l'école") }}
+      · {{ "un par enfant" if d.par_enfant else "un par famille" }} · {{ "à vérifier" if d.validation else "sans vérification" }}
+      · rappel {{ ("J-" ~ d.rappel_jours) if d.rappel_jours else "aucun" }} · par {{ d.auteur_nom }}
+      {% if d.modele_fichier %} · <a href="/documents/{{ d.id }}/modele">document à remplir</a>{% endif %}</p>
+  </div>
+  {% if gerer %}<a class="btn btn-sm btn-outline-secondary" href="/documents/{{ d.id }}/modifier"><i class="bi bi-pencil" aria-hidden="true"></i> Modifier</a>{% endif %}
+</div>
+{% if d.explication %}<p class="texte-pub petit">{{ d.explication }}</p>{% endif %}
+{% if d.sante and moi.a_role("bureau") and not moi.a_role("direction") %}<div class="alert alert-info alerte-perso petit">Données de santé : le bureau voit qui a rendu le document, mais ne peut pas l'ouvrir. L'enseignant de la classe et la direction le vérifient.</div>{% endif %}
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="chiffre">{{ compte.complets }}/{{ compte.total }}</div><div class="petit doux">validés ou rendus</div></div></div></div>
+  <div class="col-6 col-md-3"><a class="tuile" href="?statut=recu"><div class="card"><div class="card-body py-2"><div class="chiffre">{{ compte.a_verifier }}</div><div class="petit doux">à vérifier</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="tuile" href="?statut=manquants"><div class="card"><div class="card-body py-2"><div class="chiffre {% if compte.manquants %}text-danger{% endif %}">{{ compte.manquants }}</div><div class="petit doux">manquants (dont à refaire)</div></div></div></a></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2 petit">
+    {% if d.archive_le %}Archivé sur papier le {{ d.archive_le|date_fr }}{% if nouveaux %}<br><strong class="text-danger">{{ nouveaux }} arrivé{{ 's' if nouveaux > 1 }} depuis</strong>{% endif %}{% else %}Pas encore archivé sur papier{% endif %}
+  </div></div></div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <form method="post" action="/documents/{{ d.id }}/relancer"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn-sm btn-primary" type="submit" data-confirmer="Prévenir toutes les familles à qui il manque ce document ?" {% if not compte.manquants %}disabled{% endif %}><i class="bi bi-bell" aria-hidden="true"></i> Relancer les {{ compte.manquants }} manquant(s)</button></form>
+  <a class="btn btn-sm btn-outline-primary" href="/documents/{{ d.id }}/pdf" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i> Tout imprimer</a>
+  <a class="btn btn-sm btn-outline-primary" href="/documents/{{ d.id }}/zip"><i class="bi bi-file-zip" aria-hidden="true"></i> Tous les fichiers</a>
+  <form method="post" action="/documents/{{ d.id }}/archiver"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn-sm btn-outline-secondary" type="submit" data-confirmer="Noter que les documents sont imprimés et rangés aujourd'hui ?"><i class="bi bi-archive" aria-hidden="true"></i> Marquer comme archivé sur papier</button></form>
+</div>
+
+<nav class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtrer">
+  {% for code, nom in [("", "Tout"), ("manquants", "Manquants"), ("recu", "À vérifier"), ("refaire", "À refaire"), ("valide", "Validés"), ("rendu", "Rendus")] %}
+  <a class="btn btn-sm {{ 'btn-primary' if filtre == code else 'btn-outline-secondary' }}" href="/documents/{{ d.id }}{{ ('?statut=' ~ code) if code }}">{{ nom }}</a>{% endfor %}
+</nav>
+<div class="card"><div class="list-group list-group-flush">
+{% for lg in lignes %}
+  <div class="list-group-item" id="f{{ lg.famille.id }}">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="flex-grow-1"><strong>{{ lg.nom }}</strong>
+        {% if lg.depot %}<div class="petit doux">Déposé le {{ lg.depot.depose_le|date_heure_fr }} par {{ lg.depot.depose_par }}{% if lg.depot.traite_le %} · traité par {{ lg.depot.traite_par }}{% endif %}</div>{% endif %}
+        {% if lg.statut == "refaire" %}<div class="petit text-danger">À refaire : {{ lg.depot.motif }}</div>{% endif %}</div>
+      {{ pastille(lg.statut) }}
+    </div>
+    {% if lg.depot and ouvrir[lg.cle] %}
+    <div class="mt-1">{% for f in lg.depot.fichiers %}<a class="btn btn-sm btn-outline-secondary me-1 mb-1" href="/documents/fichier/{{ f.id }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark{{ '-pdf' if f.type == 'application/pdf' else '-image' }}" aria-hidden="true"></i> {{ f.nom }}</a>{% endfor %}
+      <a class="btn btn-sm btn-link" href="/documents/{{ d.id }}/pdf?depot={{ lg.depot.id }}" target="_blank" rel="noopener">Imprimer</a></div>
+    {% endif %}
+    <div class="d-flex flex-wrap gap-2 mt-1">
+      {% if lg.depot and traiter[lg.cle] and lg.statut in ("recu", "rendu", "refaire") %}
+      <form method="post" action="/documents/depot/{{ lg.depot.id }}/traiter"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="filtre" value="{{ filtre }}">
+        <button class="btn btn-sm btn-primary" name="action" value="valider" type="submit">Valider</button></form>
+      {% endif %}
+      {% if lg.depot and traiter[lg.cle] and lg.statut in ("recu", "rendu", "valide") %}
+      <details><summary class="btn btn-sm btn-outline-danger">À refaire…</summary>
+        <form method="post" action="/documents/depot/{{ lg.depot.id }}/traiter" class="d-flex gap-2 mt-2"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="filtre" value="{{ filtre }}">
+          <label class="visually-hidden" for="motif{{ lg.cle }}">Motif</label>
+          <input class="form-control form-control-sm" id="motif{{ lg.cle }}" name="motif" required maxlength="300" placeholder="Ce qui ne va pas (la famille le verra)">
+          <button class="btn btn-sm btn-danger" name="action" value="refaire" type="submit">Envoyer</button></form></details>
+      {% endif %}
+      {% if lg.statut in ("attente", "retard", "refaire") %}
+      <form method="post" action="/documents/{{ d.id }}/relancer"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="famille" value="{{ lg.famille.id }}">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Relancer</button></form>
+      {% endif %}
+      {% if moi.a_role("bureau") and espace == "bureau" and lg.statut != "valide" %}
+      <details><summary class="btn btn-sm btn-link">Déposer pour la famille…</summary>
+        <form method="post" action="/documents/{{ d.id }}/deposer" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 mt-2">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="famille" value="{{ lg.famille.id }}">
+          {% if lg.enfant %}<input type="hidden" name="enfant" value="{{ lg.enfant.id }}">{% endif %}
+          <input class="form-control form-control-sm w-auto" type="file" name="fichiers" accept="application/pdf,image/jpeg,image/png" multiple required aria-label="Fichiers">
+          <button class="btn btn-sm btn-outline-primary" type="submit">Déposer</button></form></details>
+      {% endif %}
+    </div>
+  </div>
+{% else %}<div class="list-group-item doux">Personne dans cette liste.</div>{% endfor %}
+</div></div>
+
+{% if d.relances %}
+<details class="mt-3"><summary>Relances envoyées ({{ d.relances|length }})</summary>
+  {% for r in d.relances %}<div class="petit py-1">{{ r.le|date_heure_fr }} · {{ "rappel automatique" if r.automatique else r.auteur_nom }} · {{ r.nombre }} famille(s)</div>{% endfor %}
+</details>
+{% endif %}
+{% if gerer %}
+<details class="mt-3"><summary class="text-danger">Supprimer la demande</summary>
+  <form method="post" action="/documents/{{ d.id }}/supprimer" class="d-flex flex-wrap gap-2 mt-2"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="petit w-100" for="conf">Tous les documents déposés seront effacés. Tapez SUPPRIMER pour confirmer.</label>
+    <input class="form-control form-control-sm w-auto" id="conf" name="confirmation" required autocomplete="off">
+    <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button></form>
+</details>
+{% endif %}
+{% endblock %}

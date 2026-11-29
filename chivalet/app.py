@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import reglages
 from .db import nouvelle_session
 from .mail import TravailMails
-from .routes import bureau, compte, direction, equipe, informations, parent, public
+from .routes import bureau, compte, direction, documents, equipe, informations, parent, public
 from .securite import nouveau_jeton
 from .web import COOKIE_CSRF, DOSSIER, Contexte, PasConnecte, gabarits, jeton_csrf, rediriger
 
@@ -81,7 +81,7 @@ def creer_app(travail_mails: bool = True) -> FastAPI:
         """Pour vérifier que l'appli répond (supervision de l'hébergeur)."""
         return {"etat": "ok"}
 
-    for module in (public, compte, parent, bureau, equipe, direction, informations):
+    for module in (public, compte, parent, bureau, equipe, direction, informations, documents):
         app.include_router(module.routeur)
 
     def _page_erreur(request: Request, statut: int, texte: str) -> Response:

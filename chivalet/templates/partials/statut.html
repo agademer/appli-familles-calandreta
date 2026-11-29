@@ -1,0 +1,3 @@
+{% macro pastille(statut) -%}
+<span class="pastille {{ {'attente': 'p-attente', 'retard': 'p-refaire', 'recu': 'p-recu', 'valide': 'p-valide', 'rendu': 'p-valide', 'refaire': 'p-refaire'}[statut] }}">{{ STATUTS[statut] }}</span>
+{%- endmacro %}
