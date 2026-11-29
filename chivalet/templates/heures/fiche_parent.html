@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "heures/_outils.html" import statut_h, categorie_h, jauge, h %}
+{% block titre %}{{ p.nom }} · heures{% endblock %}
+{% block contenu %}
+<p class="mb-2"><a href="/heures/bureau">← Heures des parents</a></p>
+<h1 class="mb-1">{{ p.nom }}</h1>
+<p class="doux"><a href="/bureau/familles/{{ p.famille_id }}">Famille {{ p.famille.nom }}</a> · {{ p.email }} · année {{ annee }}</p>
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap gap-3 align-items-baseline mb-2"><span class="chiffre">{{ h(b.validees) }}</span><span class="doux">validées sur {{ h(b.dues) }}</span>
+    {% if b.attente %}<span class="pastille p-recu">+ {{ h(b.attente) }} en attente</span>{% endif %}
+    <span class="ms-auto">{% if b.a_jour %}<span class="pastille p-valide">À jour</span>{% else %}reste {{ h(b.reste) }}{% endif %}</span></div>
+  {{ jauge(b) }}
+  <div class="d-flex flex-wrap gap-3 mt-2">{% for c, e in b.categories.items() %}<span class="petit">{{ c }} {{ categorie_h(e) }}</span>{% endfor %}</div>
+</div></div>
+<div class="row g-3 mb-3">
+  <div class="col-md-6"><div class="card h-100"><div class="card-header">Situation particulière</div><div class="card-body">
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="situation">
+      <div class="mb-2"><label class="form-label" for="hd">Heures dues cette année</label><input class="form-control" id="hd" name="heures_dues" inputmode="decimal" placeholder="comme tout le monde" value="{{ '%g'|format(s.heures_dues) if s and s.heures_dues is not none else '' }}"></div>
+      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="fo" name="forfait" value="1" {% if s and s.forfait %}checked{% endif %}><label class="form-check-label" for="fo">Au forfait (dispensé ou forfait payé)</label></div>
+      <div class="mb-2"><label class="form-label" for="mo">Motif</label><input class="form-control" id="mo" name="motif" maxlength="200" value="{{ s.motif if s else '' }}"></div>
+      <button class="btn btn-sm btn-primary">Enregistrer</button></form></div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-header">Ajouter ou retirer des heures</div><div class="card-body">
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="ajuster">
+      <div class="mb-2"><label class="form-label" for="ah">Heures <span class="doux petit">(négatif pour retirer)</span></label><input class="form-control" id="ah" name="heures" inputmode="decimal" required></div>
+      <div class="mb-2"><label class="form-label" for="am">Motif</label><input class="form-control" id="am" name="motif" maxlength="200" required placeholder="Travaux de peinture pendant les vacances"></div>
+      <button class="btn btn-sm btn-primary">Ajouter</button></form></div></div></div>
+</div>
+<h2 class="h4">Déclarations</h2>
+<div class="card"><div class="list-group list-group-flush">
+{% for d in b.declarations %}
+  <div class="list-group-item">
+    <div class="d-flex flex-wrap gap-2 align-items-baseline"><strong class="flex-grow-1">{{ d.evenement.nom if d.evenement else ("Commission " ~ d.commission.nom if d.commission else "Ajustement du bureau") }}</strong>
+      <span class="petit doux">{{ d.date|date_fr }}</span><span>{{ h(d.total) }}</span> {{ statut_h(d.statut) }}</div>
+    <div class="petit doux">{{ d.libelle }}{% if d.valide_par %} · validé par {{ d.valide_par }}{% endif %}{% if d.motif %} · {{ d.motif }}{% endif %}</div>
+    {% if d.statut == 'attente' and d.declare_par_id != moi.id and d.utilisateur_id != moi.id %}
+    <form method="post" action="/heures/declarations/{{ d.id }}/traiter" class="d-flex flex-wrap gap-2 mt-2"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="retour" value="/heures/parents/{{ p.id }}">
+      <button class="btn btn-sm btn-primary" name="action" value="valider">Valider</button>
+      <input class="form-control form-control-sm w-auto flex-grow-1" name="motif" maxlength="300" placeholder="Motif si vous refusez" aria-label="Motif du refus">
+      <button class="btn btn-sm btn-outline-secondary" name="action" value="refuser">Refuser</button></form>
+    {% endif %}
+  </div>
+{% else %}<div class="list-group-item doux">Aucune déclaration.</div>{% endfor %}
+</div></div>
+{% endblock %}

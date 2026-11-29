@@ -131,9 +131,11 @@ class TravailMails:
         if maintenant_paris.hour < 7 or self._dernier_jour_rappels == jour:
             return
         from .documents import rappels_du_jour
+        from .heures import rappels_veille, relances
 
         with nouvelle_session() as db:
             n = rappels_du_jour(db, jour)
+            n += rappels_veille(db, jour) + relances(db, jour)
             db.commit()
         self._dernier_jour_rappels = jour
         log.info("Rappels automatiques du %s : %s famille(s) prévenue(s)", jour, n)

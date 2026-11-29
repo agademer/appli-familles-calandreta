@@ -22,13 +22,13 @@ Administration Alwaysdata, **Environnement → Python** : choisir une version r�
 
 ## 3. Déposer le code
 
-Envoyer le zip `appli-chivalet-1.3.0.zip` sur le compte (onglet Fichiers de l'administration, ou SFTP), puis dans un
+Envoyer le zip `appli-chivalet-1.4.0.zip` sur le compte (onglet Fichiers de l'administration, ou SFTP), puis dans un
 terminal SSH (administration → Accès distant → SSH, ou `ssh <compte>@ssh-<compte>.alwaysdata.net`) :
 
 ```
 cd ~
-unzip appli-chivalet-1.3.0.zip            # crée le dossier appli-chivalet-1.3.0
-mv appli-chivalet-1.3.0 chivalet
+unzip appli-chivalet-1.4.0.zip            # crée le dossier appli-chivalet-1.4.0
+mv appli-chivalet-1.4.0 chivalet
 cd chivalet
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip
@@ -79,6 +79,15 @@ Vérifier : `https://<adresse>/sante` doit afficher `{"etat":"ok"}`, puis se con
 Dans l'appli, espace bureau → Familhas → Paiements HelloAsso : copiez l'adresse de notification. Dans l'espace
 HelloAsso de l'association : Mon compte → Intégrations et API → collez-la dans « Mon URL de callback » et enregistrez.
 Faites un paiement d'essai (1 €) avec le mail d'un compte parent pour vérifier qu'il apparaît « Payée ».
+
+**Reprendre les données de heures-asso** (une fois, après avoir invité les parents) : déposez son dossier `seeds`
+(ou son fichier `.db`) sur le compte, puis en SSH, dans le dossier de l'appli :
+
+```
+python -m chivalet importer-heures ~/heures-asso/seeds
+```
+
+L'appli affiche ce qui a été repris et les mails sans compte. On peut relancer la commande : rien n'est doublé.
 
 ## 7. Sauvegardes
 

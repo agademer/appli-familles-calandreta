@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "heures/_outils.html" import categorie_h, h %}
+{% block titre %}Heures des parents{% endblock %}
+{% block contenu %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+  <h1 class="mb-0 flex-grow-1">Heures des parents</h1>
+  <a class="btn btn-sm btn-outline-secondary" href="/heures/export.xlsx"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel</a>
+  <a class="btn btn-sm btn-outline-secondary" href="/heures/bilan">Bilan pour l'AG</a>
+</div>
+<p class="doux petit">Année {{ annee }} · {{ "%g"|format(r.heures_dues) }} h par parent · catégories à couvrir : {{ r.liste_categories|join(', ') or "aucune" }} · <a href="/heures/reglages">régler</a></p>
+{% if a_valider %}<div class="alert alert-warning alerte-perso"><a href="/heures/gestion#a-valider">{{ a_valider }} déclaration(s) à valider</a></div>{% endif %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for f, t in [('', 'Tous'), ('retard', 'Pas à jour'), ('a_jour', 'À jour'), ('forfait', 'Au forfait')] %}
+  <a class="btn btn-sm {{ 'btn-primary' if filtre == f else 'btn-outline-secondary' }}" href="/heures/bureau{{ ('?filtre=' ~ f) if f else '' }}">{{ t }}</a>
+  {% endfor %}
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0 tableau-heures">
+  <thead><tr><th>Parent</th><th>Famille</th><th class="text-end">Validées</th><th class="text-end">En attente</th><th class="text-end">Reste</th>{% for c in r.liste_categories %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for u, b in lignes %}
+  <tr>
+    <td><a href="/heures/parents/{{ u.id }}">{{ u.nom }}</a>{% if b.forfait %} <span class="pastille p-classe">forfait</span>{% endif %}</td>
+    <td class="petit doux">{{ u.famille.nom }}</td>
+    <td class="text-end">{{ h(b.validees) }} <span class="doux petit">/ {{ "%g"|format(b.dues) }}</span></td>
+    <td class="text-end">{% if b.attente %}{{ h(b.attente) }}{% endif %}</td>
+    <td class="text-end">{% if b.a_jour %}<span class="pastille p-valide">à jour</span>{% else %}{{ h(b.reste) }}{% endif %}</td>
+    {% for c, e in b.categories.items() %}<td>{{ categorie_h(e) }}</td>{% endfor %}
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="doux">Personne.</td></tr>
+  {% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

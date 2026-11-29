@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "appli-chivalet"
-version = "1.3.0"
+version = "1.4.0"
 description = "L'appli des familles de la Calandreta Dau Chivalet"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-tests = ["pytest>=8", "httpx>=0.27"]
+tests = ["pytest>=8", "httpx2"]
 
 [project.scripts]
 chivalet = "chivalet.__main__:main"

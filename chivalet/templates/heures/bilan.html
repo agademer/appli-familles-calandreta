@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "heures/_outils.html" import h %}
+{% block titre %}Bilan des heures {{ bilan.annee }}{% endblock %}
+{% block contenu %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+  <h1 class="mb-0 flex-grow-1">Bilan des heures associatives {{ bilan.annee }}</h1>
+  <button class="btn btn-sm btn-outline-secondary no-print" type="button" data-imprimer><i class="bi bi-printer" aria-hidden="true"></i> Imprimer</button>
+</div>
+<p class="doux">Pour l'assemblée générale. Aucun nom de parent n'apparaît.</p>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="chiffre">{{ "%g"|format(bilan.heures_validees) }}</div><div class="petit doux">heures données</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="chiffre">{{ bilan.parents }}</div><div class="petit doux">parents</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="chiffre">{{ bilan.a_jour }}</div><div class="petit doux">à jour{% if bilan.forfait %} (+ {{ bilan.forfait }} au forfait){% endif %}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="chiffre">{{ bilan.pas_a_jour }}</div><div class="petit doux">pas encore à jour</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-6"><div class="card h-100"><div class="card-header">Par catégorie</div><table class="table mb-0">{% for k, v in bilan.par_categorie.items() %}<tr><td>{{ k }}</td><td class="text-end">{{ h(v) }}</td></tr>{% else %}<tr><td class="doux">—</td></tr>{% endfor %}</table></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-header">Par commission</div><table class="table mb-0">{% for k, v in bilan.par_commission.items() %}<tr><td>{{ k }}</td><td class="text-end">{{ h(v) }}</td></tr>{% else %}<tr><td class="doux">—</td></tr>{% endfor %}</table></div></div>
+</div>
+<div class="card mt-3"><div class="card-header">Par événement</div><table class="table mb-0"><thead><tr><th>Date</th><th>Événement</th><th class="text-end">Heures</th><th class="text-end">Parents</th></tr></thead>
+  {% for nom, jour, hh, n in bilan.par_evenement %}<tr><td>{{ jour|date_fr }}</td><td>{{ nom }}</td><td class="text-end">{{ h(hh) }}</td><td class="text-end">{{ n }}</td></tr>{% else %}<tr><td colspan="4" class="doux">—</td></tr>{% endfor %}</table></div>
+{% if bilan.taches_en_manque %}
+<div class="card mt-3"><div class="card-header">Tâches où il a manqué du monde</div><table class="table mb-0">
+  {% for ev, t, n, p in bilan.taches_en_manque %}<tr><td>{{ ev }}</td><td>{{ t }}</td><td class="text-end">{{ n }} / {{ p }}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% endblock %}

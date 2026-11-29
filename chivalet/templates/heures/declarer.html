@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block titre %}Déclarer des heures{% endblock %}
+{% macro v(cle, defaut='') %}{% set x = valeurs.get(cle, defaut) %}{{ x if x is string else defaut }}{% endmacro %}
+{% block contenu %}
+<p class="mb-2"><a href="/heures">← Retour</a></p>
+<h1 class="mb-3">{{ "Corriger la déclaration" if d else "Déclarer des heures" }}</h1>
+{% if d and d.statut == 'refuse' and d.motif %}<div class="alert alert-warning alerte-perso">Refusée : {{ d.motif }}</div>{% endif %}
+<div class="card"><div class="card-body">
+<form method="post" action="/heures/declarer">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if d %}<input type="hidden" name="modifier" value="{{ d.id }}">{% endif %}
+  {% set quoi = v('quoi', 'evenement') %}
+  <fieldset class="mb-3"><legend class="form-label fs-6">J'ai donné du temps pour</legend>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="quoi" id="q-e" value="evenement" {% if quoi == 'evenement' %}checked{% endif %}><label class="form-check-label" for="q-e">un événement</label></div>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="quoi" id="q-c" value="commission" {% if quoi == 'commission' %}checked{% endif %} {% if not commissions %}disabled{% endif %}><label class="form-check-label" for="q-c">une commission{% if not commissions %} <span class="doux petit">(rejoignez-en une d'abord)</span>{% endif %}</label></div>
+  </fieldset>
+
+  <div data-zone-quoi="evenement" {% if quoi != 'evenement' %}hidden{% endif %}>
+    <div class="mb-3"><label class="form-label" for="tache">Événement et tâche</label>
+      {% set choix = v('tache') or v('evenement') %}
+      {% if d and d.evenement_id %}{% set choix = d.evenement_id ~ '-' ~ (d.tache_id or 0) %}{% endif %}
+      <select class="form-select" id="tache" name="tache">
+        <option value="">Choisir…</option>
+        {% for ev in passes %}
+        <optgroup label="{{ ev.date|date_fr }} · {{ ev.nom }}">
+          {% for t in ev.taches %}<option value="{{ ev.id }}-{{ t.id }}" data-heures="{{ '%g'|format(t.heures) if ev.compte_heures else '' }}" {% if choix == ev.id ~ '-' ~ t.id %}selected{% endif %}>{{ t.nom }} ({{ '%g'|format(t.heures) }} h){% if t.id in mes %} · inscrit{% endif %}</option>{% else %}<option value="{{ ev.id }}-0" {% if choix in [ev.id ~ '-0', ev.id|string] %}selected{% endif %}>{{ ev.nom }}</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+      <div class="form-text">Seuls les événements passés de cette année apparaissent.</div></div>
+  </div>
+  <div data-zone-quoi="commission" {% if quoi != 'commission' %}hidden{% endif %}>
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6"><label class="form-label" for="commission">Commission</label>
+        <select class="form-select" id="commission" name="commission">{% for c in commissions %}<option value="{{ c.id }}" {% if v('commission') == c.id|string %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}</select></div>
+      <div class="col-sm-6"><label class="form-label" for="date">Date</label><input class="form-control" type="date" id="date" name="date" value="{{ v('date') }}"></div>
+      <div class="col-12"><label class="form-label" for="libelle">Ce que j'ai fait</label><input class="form-control" id="libelle" name="libelle" maxlength="200" placeholder="Réunion de préparation, affiches…" value="{{ v('libelle') }}"></div>
+    </div>
+    {% if not r.compter_commissions %}<div class="alert alert-info alerte-perso petit">Cette année, le travail en commission est noté mais ne compte pas dans les heures dues.</div>{% endif %}
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-sm-4"><label class="form-label" for="preparation">Préparation (h)</label><input class="form-control" id="preparation" name="preparation" inputmode="decimal" placeholder="0" value="{{ v('preparation') }}"></div>
+    <div class="col-6 col-sm-4"><label class="form-label" for="participation">Participation (h)</label><input class="form-control" id="participation" name="participation" inputmode="decimal" placeholder="0" value="{{ v('participation') }}"></div>
+  </div>
+  <div class="form-text mb-3">Préparation : avant le jour J (courses, affiches…). Participation : le jour même. Les demi-heures s'écrivent 1,5.</div>
+  <div class="mb-3"><label class="form-label" for="commentaire">Commentaire <span class="doux petit">(facultatif)</span></label>
+    <textarea class="form-control" id="commentaire" name="commentaire" rows="2" maxlength="500">{{ v('commentaire') }}</textarea></div>
+  <details class="mb-3" {% if v('pour') %}open{% endif %}><summary class="petit">Ces heures comptent pour un autre parent</summary>
+    <label class="form-label mt-2" for="pour">Mail du parent qui reçoit ces heures</label>
+    <input class="form-control" type="email" id="pour" name="pour" maxlength="254" value="{{ v('pour') }}">
+    <div class="form-text">Par exemple l'autre parent de votre famille, ou un parent à qui vous donnez vos heures.</div></details>
+  <button class="btn btn-primary" type="submit">Envoyer pour validation</button>
+</form></div></div>
+{% endblock %}

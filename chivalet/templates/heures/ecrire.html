@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titre %}Écrire{% endblock %}
+{% block contenu %}
+<p class="mb-2"><a href="{{ ('/heures/evenements/' ~ ident) if cible == 'evenement' else '/heures/gestion' }}">← Retour</a></p>
+<h1 class="mb-1">Écrire aux {{ quoi }}</h1>
+<p class="doux">{{ nombre }} personne(s). Ils reçoivent le message dans l'appli et par mail ; votre adresse n'est pas montrée.</p>
+<div class="card"><div class="card-body">
+<form method="post" action="/heures/ecrire"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="cible" value="{{ cible }}"><input type="hidden" name="id" value="{{ ident }}">{% if tache_id %}<input type="hidden" name="tache" value="{{ tache_id }}">{% endif %}
+  <div class="mb-3"><label class="form-label" for="sujet">Sujet</label><input class="form-control" id="sujet" name="sujet" maxlength="200" value="{{ ev.nom if ev else '' }}"></div>
+  <div class="mb-3"><label class="form-label" for="texte">Message</label><textarea class="form-control" id="texte" name="texte" rows="6" maxlength="2000" required></textarea>
+    <div class="form-text">2 000 caractères au plus, 5 messages groupés par jour.</div></div>
+  <button class="btn btn-primary" {% if not nombre %}disabled{% endif %}>Envoyer</button>
+</form></div></div>
+{% endblock %}

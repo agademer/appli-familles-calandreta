@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "heures/_outils.html" import h %}
+{% block titre %}{{ ev.nom }}{% endblock %}
+{% block contenu %}
+<p class="mb-2"><a href="{{ '/heures/gestion' if gerer and not parent else '/heures' }}">← Retour</a></p>
+<div class="d-flex flex-wrap gap-2 align-items-baseline mb-1">
+  <h1 class="mb-0 flex-grow-1">{{ ev.nom }}</h1>
+  {% if gerer %}<a class="btn btn-sm btn-outline-secondary" href="/heures/evenements/{{ ev.id }}/modifier"><i class="bi bi-pencil" aria-hidden="true"></i> Modifier</a>
+  <a class="btn btn-sm btn-outline-secondary" href="/heures/ecrire?cible=evenement&id={{ ev.id }}"><i class="bi bi-envelope" aria-hidden="true"></i> Écrire aux inscrits</a>{% endif %}
+</div>
+<p class="doux">{{ ev.date|date_long }} · {{ ev.categorie or "Sans catégorie" }}{% if ev.commission %} · commission {{ ev.commission.nom }}{% endif %}
+  {% if ev.porteurs %} · porté par {{ ev.porteurs|map(attribute='nom')|join(', ') }}{% endif %}</p>
+{% if not ev.compte_heures %}<div class="alert alert-info alerte-perso petit">Ici, on note la présence : elle compte pour la catégorie « {{ ev.categorie }} », sans heures.</div>{% endif %}
+{% if ev.description %}<div class="card mb-3"><div class="card-body texte-pub">{{ ev.description }}</div></div>{% endif %}
+
+<h2 class="h4" id="taches">Tâches</h2>
+{% for t in ev.taches %}
+{% set inscrit = t.id in mes %}{% set complet = t.places and t.inscriptions|length >= t.places %}
+<div class="card mb-2" id="t{{ t.id }}"><div class="card-body py-3">
+  <div class="d-flex flex-wrap gap-2 align-items-baseline">
+    <strong class="flex-grow-1">{{ t.nom }}</strong>
+    <span class="petit doux">{% if t.debut %}{{ t.debut }}{% if t.fin %} – {{ t.fin }}{% endif %} · {% endif %}{{ h(t.heures) }}</span>
+    <span class="pastille {{ 'p-refaire' if complet else 'p-info' }}">{% if t.places %}{{ t.inscriptions|length }} / {{ t.places }}{% else %}{{ t.inscriptions|length }} inscrit(s){% endif %}</span>
+  </div>
+  {% if t.inscriptions %}<p class="petit doux mb-2 mt-1">Inscrits : {{ t.inscriptions|map(attribute='utilisateur.nom')|join(', ') }}</p>{% endif %}
+  <div class="d-flex flex-wrap gap-2 mt-2">
+  {% if parent and ev.date >= aujourdhui %}
+    <form method="post" action="/heures/taches/{{ t.id }}/inscription"><input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if inscrit %}{% if ev.date > aujourdhui %}<button class="btn btn-sm btn-outline-secondary" name="action" value="retirer">Me désinscrire</button>{% else %}<span class="pastille p-valide">Vous êtes inscrit</span>{% endif %}
+      {% elif not complet %}<button class="btn btn-sm btn-primary" name="action" value="inscrire">Je m'inscris</button>
+      {% else %}<span class="petit doux">Complet</span>{% endif %}</form>
+  {% endif %}
+  {% if parent and ev.date <= aujourdhui and (inscrit or gerer) %}
+    <a class="btn btn-sm btn-outline-primary" href="/heures/declarer?evenement={{ ev.id }}-{{ t.id }}">Déclarer mes heures</a>
+  {% endif %}
+  </div>
+  {% if gerer %}
+  <details class="mt-2"><summary class="petit">Gérer cette tâche</summary>
+    <form method="post" action="/heures/taches/{{ t.id }}" class="row g-2 mt-1"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="col-sm-4"><label class="form-label petit" for="n{{ t.id }}">Tâche</label><input class="form-control form-control-sm" id="n{{ t.id }}" name="nom" value="{{ t.nom }}" maxlength="120" required></div>
+      <div class="col-4 col-sm-2"><label class="form-label petit" for="d{{ t.id }}">Début</label><input class="form-control form-control-sm" type="time" id="d{{ t.id }}" name="debut" value="{{ t.debut }}"></div>
+      <div class="col-4 col-sm-2"><label class="form-label petit" for="f{{ t.id }}">Fin</label><input class="form-control form-control-sm" type="time" id="f{{ t.id }}" name="fin" value="{{ t.fin }}"></div>
+      <div class="col-4 col-sm-2"><label class="form-label petit" for="h{{ t.id }}">Heures</label><input class="form-control form-control-sm" id="h{{ t.id }}" name="heures" value="{{ '%g'|format(t.heures) }}" inputmode="decimal"></div>
+      <div class="col-4 col-sm-2"><label class="form-label petit" for="p{{ t.id }}">Places</label><input class="form-control form-control-sm" id="p{{ t.id }}" name="places" value="{{ t.places or '' }}" inputmode="numeric" placeholder="∞"></div>
+      <div class="col-12 d-flex gap-2"><button class="btn btn-sm btn-outline-primary">Enregistrer</button>
+        <button class="btn btn-sm btn-link text-danger" name="action" value="supprimer" data-confirmer="Supprimer cette tâche et ses inscriptions ?">Supprimer</button>
+        <a class="btn btn-sm btn-link" href="/heures/ecrire?cible=evenement&id={{ ev.id }}&tache={{ t.id }}">Écrire à ces inscrits</a></div>
+    </form>
+    {% if t.inscriptions and ev.date <= aujourdhui %}
+    <form method="post" action="/heures/taches/{{ t.id }}/presents" class="mt-3"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <span class="form-label petit d-block">Présents (leurs heures sont validées d'un coup)</span>
+      <div class="liste-cases mb-2">{% for i in t.inscriptions %}<div class="form-check"><input class="form-check-input" type="checkbox" name="presents" value="{{ i.utilisateur_id }}" id="pr{{ t.id }}-{{ i.utilisateur_id }}" checked><label class="form-check-label" for="pr{{ t.id }}-{{ i.utilisateur_id }}">{{ i.utilisateur.nom }}</label></div>{% endfor %}</div>
+      <button class="btn btn-sm btn-primary">Noter les présents</button></form>
+    {% endif %}
+  </details>
+  {% endif %}
+</div></div>
+{% else %}
+<div class="card mb-2"><div class="card-body doux">
+  {% if parent and ev.date <= aujourdhui %}Pas de tâches détaillées : <a href="/heures/declarer?evenement={{ ev.id }}-0">déclarez vos heures</a>.{% else %}Les tâches seront bientôt en ligne.{% endif %}
+</div></div>
+{% endfor %}
+
+{% if gerer %}
+<div class="card mt-3"><div class="card-header">Ajouter une tâche</div><div class="card-body">
+<form method="post" action="/heures/evenements/{{ ev.id }}/taches" class="row g-2"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="col-sm-4"><label class="form-label petit" for="nt">Tâche</label><input class="form-control" id="nt" name="nom" maxlength="120" required placeholder="Tenir la buvette"></div>
+  <div class="col-4 col-sm-2"><label class="form-label petit" for="dt">Début</label><input class="form-control" type="time" id="dt" name="debut"></div>
+  <div class="col-4 col-sm-2"><label class="form-label petit" for="ft">Fin</label><input class="form-control" type="time" id="ft" name="fin"></div>
+  <div class="col-4 col-sm-2"><label class="form-label petit" for="ht">Heures</label><input class="form-control" id="ht" name="heures" inputmode="decimal" placeholder="auto"></div>
+  <div class="col-4 col-sm-2"><label class="form-label petit" for="pt">Places</label><input class="form-control" id="pt" name="places" inputmode="numeric" placeholder="∞"></div>
+  <div class="col-12"><div class="form-text">Sans nombre d'heures, il est calculé à partir du début et de la fin.</div><button class="btn btn-primary mt-2">Ajouter</button></div>
+</form></div></div>
+{% endif %}
+
+{% if parent and ev.porteurs and not gerer %}
+<details class="mt-4"><summary>Une question ? Contacter {{ "le porteur" if ev.porteurs|length == 1 else "les porteurs" }}</summary>
+<form method="post" action="/heures/contacter" class="mt-2"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="cible" value="porteur"><input type="hidden" name="id" value="{{ ev.id }}">
+  <label class="visually-hidden" for="question">Votre question</label>
+  <textarea class="form-control mb-2" id="question" name="texte" rows="3" maxlength="1000" required></textarea>
+  <div class="form-text mb-2">Votre adresse mail lui est transmise pour qu'il vous réponde.</div>
+  <button class="btn btn-primary btn-sm">Envoyer</button></form></details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titre %}Commissions{% endblock %}
+{% block contenu %}
+<h1 class="mb-3">Commissions</h1>
+<div class="card mb-3"><div class="list-group list-group-flush">
+{% for c in commissions %}
+  <a class="list-group-item list-group-item-action d-flex flex-wrap gap-2 align-items-baseline" href="/heures/commissions/{{ c.id }}">
+    <strong class="flex-grow-1">{{ c.nom }}{% if not c.active %} <span class="pastille p-attente">fermée</span>{% endif %}</strong>
+    <span class="pastille p-classe">{{ c.categorie }}</span>
+    <span class="petit doux">{{ c.responsables|map(attribute='nom')|join(', ') or "sans responsable" }} · {{ c.membres|length }} membre(s)</span>
+  </a>
+{% else %}<div class="list-group-item doux">Aucune commission.</div>{% endfor %}
+</div></div>
+<div class="card"><div class="card-header">Nouvelle commission</div><div class="card-body">
+<form method="post" class="row g-2"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="col-sm-6"><label class="form-label" for="nom">Nom</label><input class="form-control" id="nom" name="nom" maxlength="120" required></div>
+  <div class="col-sm-6"><label class="form-label" for="cat">Catégorie</label><select class="form-select" id="cat" name="categorie">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+  <div class="col-12"><label class="form-label" for="desc">Description</label><textarea class="form-control" id="desc" name="description" rows="2" maxlength="1000"></textarea></div>
+  <div class="col-12"><button class="btn btn-primary">Créer</button></div>
+</form></div></div>
+{% endblock %}

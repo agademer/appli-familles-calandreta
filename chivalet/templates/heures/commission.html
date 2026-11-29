@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titre %}{{ c.nom }}{% endblock %}
+{% block contenu %}
+<p class="mb-2"><a href="/heures/commissions">← Commissions</a></p>
+<h1 class="mb-3">{{ c.nom }}</h1>
+<div class="card mb-3"><div class="card-body">
+<form method="post" action="/heures/commissions" class="row g-2"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ c.id }}">
+  <div class="col-sm-6"><label class="form-label" for="nom">Nom</label><input class="form-control" id="nom" name="nom" maxlength="120" required value="{{ c.nom }}"></div>
+  <div class="col-sm-3"><label class="form-label" for="cat">Catégorie</label><select class="form-select" id="cat" name="categorie">{% for k in categories %}<option {% if k == c.categorie %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
+  <div class="col-sm-3"><label class="form-label" for="ac">État</label><select class="form-select" id="ac" name="active"><option value="oui">Ouverte</option><option value="non" {% if not c.active %}selected{% endif %}>Fermée</option></select></div>
+  <div class="col-12"><label class="form-label" for="desc">Description</label><textarea class="form-control" id="desc" name="description" rows="2" maxlength="1000">{{ c.description }}</textarea></div>
+  <div class="col-12"><button class="btn btn-primary btn-sm">Enregistrer</button></div>
+</form></div></div>
+<h2 class="h4">Membres</h2>
+<div class="card mb-3"><div class="list-group list-group-flush">
+{% for m in c.membres|sort(attribute='utilisateur.nom') %}
+  <div class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+    <span class="flex-grow-1">{{ m.utilisateur.nom }}{% if m.responsable %} <span class="pastille p-valide">responsable</span>{% endif %}</span>
+    <form method="post" action="/heures/commissions/{{ c.id }}/responsable"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="utilisateur" value="{{ m.utilisateur_id }}">
+      {% if m.responsable %}<button class="btn btn-sm btn-link" name="action" value="retirer">Retirer la responsabilité</button>{% else %}<button class="btn btn-sm btn-outline-secondary" name="action" value="nommer">Nommer responsable</button>{% endif %}</form>
+  </div>
+{% else %}<div class="list-group-item doux">Personne pour l'instant.</div>{% endfor %}
+</div></div>
+<div class="card"><div class="card-body">
+<form method="post" action="/heures/commissions/{{ c.id }}/responsable" class="d-flex flex-wrap gap-2 align-items-end"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="flex-grow-1"><label class="form-label" for="resp">Nommer un responsable</label><select class="form-select" id="resp" name="utilisateur">{% for p in parents %}<option value="{{ p.id }}">{{ p.nom }}</option>{% endfor %}</select></div>
+  <button class="btn btn-primary" name="action" value="nommer">Nommer</button>
+</form>
+<p class="form-text mb-0 mt-2">Le responsable crée les événements de sa commission, valide les heures et écrit aux membres.</p>
+</div></div>
+<p class="mt-3"><a href="/heures/ecrire?cible=commission&id={{ c.id }}">Écrire aux membres</a></p>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titre %}Cautions{% endblock %}
+{% block contenu %}
+<h1 class="mb-1">Cautions</h1>
+<p class="doux">Année {{ annee }} · {{ montant }} par famille. Le bureau note ici où en est chaque caution.</p>
+<div class="card"><div class="list-group list-group-flush">
+{% for f in familles %}{% set c = etats.get(f.id) %}
+  <form method="post" action="/heures/cautions/{{ f.id }}" class="list-group-item d-flex flex-wrap gap-2 align-items-center" id="c{{ f.id }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <strong class="flex-grow-1">{{ f.nom }}</strong>
+    <label class="visually-hidden" for="e{{ f.id }}">État</label>
+    <select class="form-select form-select-sm w-auto" id="e{{ f.id }}" name="etat">{% for k, t in ETATS.items() %}<option value="{{ k }}" {% if (c.etat if c else 'attendue') == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    <label class="visually-hidden" for="n{{ f.id }}">Note</label>
+    <input class="form-control form-control-sm w-auto" id="n{{ f.id }}" name="note" maxlength="200" placeholder="Chèque n°…" value="{{ c.note if c else '' }}">
+    <button class="btn btn-sm btn-outline-primary">OK</button>
+  </form>
+{% else %}<div class="list-group-item doux">Aucune famille.</div>{% endfor %}
+</div></div>
+{% endblock %}

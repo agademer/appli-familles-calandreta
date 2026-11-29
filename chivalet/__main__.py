@@ -190,6 +190,24 @@ def _exemple(args: argparse.Namespace) -> None:
     remplir()
 
 
+def _importer_heures(args: argparse.Namespace) -> None:
+    from pathlib import Path
+
+    from .db import nouvelle_session
+    from .import_heures import importer
+    from .services import journaliser
+
+    mettre_a_jour_base()
+    source = Path(args.source).expanduser()
+    if not source.exists():
+        sys.exit(f"Introuvable : {source}")
+    with nouvelle_session() as db:
+        rapport = importer(db, source)
+        journaliser(db, None, "import heures-asso", rapport.texte()[:500])
+        db.commit()
+    print(rapport.texte())
+
+
 def _nouvelle_migration(args: argparse.Namespace) -> None:
     command.revision(_config_alembic(), message=args.message, autogenerate=True)
 
@@ -216,6 +234,9 @@ def main(argv: list[str] | None = None) -> None:
     v.add_argument("--mail", default="", help="adresse à qui envoyer un mail d'essai")
     v.set_defaults(f=_verifier)
     sous.add_parser("donnees-exemple", help="familles inventées pour essayer (base vide, jamais en production)").set_defaults(f=_exemple)
+    ih = sous.add_parser("importer-heures", help="reprend les données de heures-asso (dossier seeds ou base SQLite)")
+    ih.add_argument("source", help="dossier seeds/ de heures-asso, ou son fichier .db")
+    ih.set_defaults(f=_importer_heures)
     m = sous.add_parser("nouvelle-migration", help="(développeurs) prépare une migration")
     m.add_argument("message")
     m.set_defaults(f=_nouvelle_migration)

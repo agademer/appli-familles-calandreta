@@ -72,4 +72,25 @@
     var z = document.getElementById("zone-evenement");
     if (z) z.hidden = ev.target.value !== "evenement";
   });
+
+  // Bouton Imprimer (le CSP interdit onclick)
+  document.addEventListener("click", function (ev) {
+    if (ev.target.closest("[data-imprimer]")) window.print();
+  });
+
+  // Déclarer des heures : la durée de la tâche choisie remplit « Participation » si elle est vide
+  function heuresTache() {
+    var s = document.getElementById("tache"), p = document.getElementById("participation");
+    if (!s || !p || !s.selectedOptions.length || p.value) return;
+    var h = s.selectedOptions[0].getAttribute("data-heures");
+    if (h && h !== "0") p.value = h;
+  }
+  document.addEventListener("change", function (ev) { if (ev.target.id === "tache") heuresTache(); });
+  heuresTache();
+
+  // Déclarer des heures : événement ou commission
+  document.addEventListener("change", function (ev) {
+    if (ev.target.name !== "quoi") return;
+    document.querySelectorAll("[data-zone-quoi]").forEach(function (z) { z.hidden = z.dataset.zoneQuoi !== ev.target.value; });
+  });
 })();

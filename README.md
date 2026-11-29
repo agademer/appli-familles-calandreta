@@ -1,4 +1,4 @@
-# Appli Chivalet – version Python (livrables 1 à 4)
+# Appli Chivalet – version Python (livrables 1 à 5)
 
 L'appli des familles de la Calandreta Dau Chivalet, réécrite en Python (FastAPI, Jinja2 + Bootstrap, SQLAlchemy + SQLite).
 Elle reprend le cahier des charges de la version PocketBase. Elle contient le **socle** (livrable 1 : comptes, familles,
@@ -45,7 +45,7 @@ python -m venv .venv
 
 Autres commandes : `python -m chivalet --help` (sauvegarder, verifier, creer-compte, donnees-exemple…).
 Le dossier de données est `donnees/` à côté de l'appli, ou celui indiqué par la variable `CHIVALET_DONNEES`.
-On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.3.0.zip`, puis commande `chivalet`.
+On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.4.0.zip`, puis commande `chivalet`.
 
 ## Ce que fait ce livrable
 
@@ -110,6 +110,29 @@ Rappels automatiques : ils partent chaque matin à partir de 7 h tant que l'appl
   seule classe accueille leur niveau (sinon : « Inscriptions à valider »). Les fichiers de santé de l'année terminée
   sont supprimés (l'appli rappelle de les imprimer avant).
 - **Exports Excel** : familles (enfants, classes, parents, contacts, droit à l'image), chaque demande (statuts), paiements.
+
+## Livrable 5 : heures associatives (onglet « Oras »)
+
+Construit en convergence avec l'outil **heures-asso** d'Antoine (commissions et catégories, heures à faire et
+catégories à couvrir chaque année, préparation / participation, validation par les référents) et avec le cahier des
+charges des heures (tâches avec places, inscriptions, porteurs de projet, cession des heures, forfaits, cautions,
+relances, bilan pour l'AG).
+
+- **Parents** : jauge des heures (validées, en attente, catégories à couvrir), événements à venir avec leurs tâches,
+  « Je m'inscris » (noms des inscrits visibles), « Déclarer mes heures » après l'événement (ou pour un travail en
+  commission), heures données à un autre parent, « Corriger et renvoyer » après un refus, rejoindre une commission,
+  poser une question au porteur ou au responsable.
+- **Porteurs de projet et responsables de commission** : « Événements et validations » : créer un événement (les
+  responsables, dans leur commission), tâches avec horaires et places, présents cochés (heures validées d'un coup),
+  validation ou refus avec motif, « Écrire aux inscrits » ou aux membres. **Personne ne valide ses propres heures.**
+- **Bureau** (menu Oras) : tableau de tous les parents avec filtres, fiche d'un parent (forfait, heures dues
+  particulières, heures ajoutées ou retirées avec motif), commissions et responsables, cautions, réglages de l'année
+  (heures dues, catégories, commissions comptées ou non, relances), bilan pour l'AG sans aucun nom (imprimable),
+  export Excel.
+- **Automatique** : rappel la veille aux inscrits ; relance des parents pas à jour le 1er février et le 1er mai.
+- **Reprise de heures-asso** : `python -m chivalet importer-heures chemin/vers/seeds` (ou le fichier `.db` de
+  heures-asso). Commissions, années, événements, responsables et heures sont repris ; les personnes sont reconnues par
+  leur mail (celles sans compte sont listées : invitez-les puis relancez, rien n'est doublé).
 
 ## Sécurité, en bref
 

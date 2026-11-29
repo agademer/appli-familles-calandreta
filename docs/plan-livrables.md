@@ -12,7 +12,7 @@ n'importe quel environnement Python (Windows, Mac, Linux). Pas de Docker.
 | **2. Informations** | Annonces (école, classe), événements et agenda, vie de classe avec photos (protégées, respect du droit à l'image), réponses « J'ai lu » / « Je participe », cloche des notifications et préférences | **Livré le 27 nov. 2026** (v1.1.0) |
 | **3. Documents** | Demandes (par famille ou par enfant, modèle à remplir, validation ou non, données de santé), dépôt depuis le téléphone (photos réduites et redressées), statuts, suivi familles × demandes, relances, rappels automatiques, « Tout imprimer » (PDF), « Tous les fichiers » (ZIP), archive papier ; fiches de santé visibles seulement de l'enseignant de la classe et de la direction | **Livré le 27 nov. 2026** (v1.2.0) |
 | **4. Paiements et année** | HelloAsso (paiements reconnus, à rattacher, saisie à la main), organisation par année scolaire, passage d'année, exports Excel et PDF, suppression des fiches de santé en fin d'année | **Livré le 27 nov. 2026** (v1.3.0) |
-| 5. Heures associatives | Commissions, événements et tâches, inscriptions, porteurs de projet et responsables, validation, caution, cession des heures, relances (2 par an), bilan pour l'AG, contacter le porteur, écrire aux inscrits — **en convergence avec l'outil heures-asso** (voir plus bas) | À faire |
+| **5. Heures associatives** | Commissions, événements et tâches, inscriptions, porteurs de projet et responsables, validation, caution, cession des heures, relances (2 par an), bilan pour l'AG, contacter le porteur, écrire aux inscrits — **en convergence avec l'outil heures-asso** (voir plus bas) | **Livré le 27 nov. 2026** (v1.4.0) |
 | 6. Finitions | Mode sortie hors connexion (enseignant), notifications sur le téléphone, interface occitan-français, rattachement par l'enfant (voie de secours), fusion des doublons, mémo par rôle, relecture de sécurité extérieure | À faire |
 
 ## Reprise de la version PocketBase
@@ -22,14 +22,21 @@ Elle reste dans le dossier « apli ecole » comme référence (comportements dé
 
 ## Convergence avec heures-asso
 
-Antoine et d'autres parents ont commencé de leur côté un outil « heures-asso ». Le livrable 5 doit en tirer parti
-plutôt que repartir de zéro. **En attente de l'archive du code d'heures-asso** pour :
+Antoine et d'autres parents ont commencé de leur côté un outil « heures-asso » (FastAPI, connexion par code reçu par
+mail). Son code a été étudié le 27 nov. 2026. Le livrable 5 en reprend :
 
-1. comparer ses tables et ses écrans avec `cahier-des-charges-heures.md` ;
-2. reprendre ce qui est commun (modèle des événements et tâches, écrans déjà validés par les parents) dans le
-   paquet `chivalet`, avec les mêmes outils (FastAPI, Jinja2, SQLAlchemy) ;
-3. prévoir, si heures-asso a déjà des données réelles, une commande d'import vers l'appli ;
-4. laisser de côté la partie Docker (inutile sur Alwaysdata).
+- **de heures-asso** : les commissions et leur catégorie (Lucratif, Culturel, Vie de l'école ; les 12 commissions
+  réelles servent de données d'exemple), les heures à faire et les catégories à couvrir **par année**, l'option
+  « l'événement ne compte pas d'heures » (ex. CA : la présence compte pour la catégorie), la séparation
+  **préparation / participation**, la validation par les référents de la commission et l'organisateur, les présents
+  notés en une fois, « Corriger et renvoyer » après un refus ;
+- **du cahier des charges** : les tâches avec horaires et places, les inscriptions et les noms des inscrits, le porteur
+  de projet, la cession des heures à un autre parent, les forfaits, les cautions, les relances de février et mai, le
+  bilan anonyme pour l'AG, « Contacter le porteur » et « Écrire aux inscrits ».
+
+Laissé de côté : la connexion par code (l'appli a déjà ses comptes) et Docker (inutile sur Alwaysdata).
+Validation : le bureau, les responsables de la commission et les porteurs de l'événement ; personne ne valide ses
+propres heures. **Reprise des données** : commande `importer-heures` (dossier `seeds` ou base SQLite de heures-asso).
 
 ## Journal
 
@@ -55,3 +62,9 @@ plutôt que repartir de zéro. **En attente de l'archive du code d'heures-asso**
   rattacher », chèque ou espèces notés à la main ; paiements invisibles pour la direction et les enseignants ; année
   scolaire en cours et passage d'année (niveaux proposés, redoublements, départs, classes, suppression des fichiers de
   santé, rappel de les imprimer avant) ; exports Excel (familles, chaque demande, paiements). 63 tests.
+- 27 nov. 2026 : livrable 5 (heures associatives), v1.4.0, en convergence avec heures-asso : onglet « Oras » des
+  parents (jauge, catégories à couvrir, événements et tâches, inscriptions, déclarations préparation / participation,
+  cession, corriger et renvoyer, commissions, questions au porteur), « Événements et validations » pour les porteurs et
+  responsables (tâches, présents, validation, écrire aux inscrits), menu Oras du bureau (tableau des parents, fiche,
+  forfaits et ajustements, commissions, cautions, réglages de l'année, bilan AG imprimable sans noms, export Excel),
+  rappel la veille, relances du 1er février et du 1er mai, commande `importer-heures`. 74 tests.

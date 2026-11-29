@@ -20,9 +20,11 @@ SQLite (un seul fichier), Uvicorn (serveur HTTP). Pas de Node, pas de Docker, ri
 | `chivalet/paiements.py` | HelloAsso : notification reçue, rattachement, paiement à la main (livrable 4) |
 | `chivalet/annees.py` | Année en cours (table `parametres`), passage d'année, clé secrète HelloAsso |
 | `chivalet/routes/gestion.py` | Pages Paiements, Année, exports Excel (openpyxl) et adresse de notification HelloAsso |
+| `chivalet/heures.py` | Règles des heures associatives : rôles (porteur, responsable), bilan d'un parent, inscriptions, déclarations, validations, messages, relances, bilan AG (livrable 5) |
+| `chivalet/import_heures.py` | Reprise des données de heures-asso (dossier `seeds` ou base SQLite) |
 | `chivalet/photos.py` | Photos : vérification, redressement, réduction, retrait des métadonnées, rangement dans `donnees/fichiers/photos` |
 | `chivalet/web.py` | Connexion (sessions), protection des formulaires, messages, rendu des pages, formats de date |
-| `chivalet/routes/*.py` | Les pages, par espace : `public`, `compte`, `parent`, `bureau`, `equipe` (bureau + direction), `direction` (direction + enseignant), `informations` (nouvelles, agenda, photos, cloche), `documents` |
+| `chivalet/routes/*.py` | Les pages, par espace : `public`, `compte`, `parent`, `bureau`, `equipe` (bureau + direction), `direction` (direction + enseignant), `informations` (nouvelles, agenda, photos, cloche), `documents`, `heures` |
 | `chivalet/templates/` | Les écrans (un dossier par espace) ; `base.html` = cadre commun |
 | `chivalet/mail.py` | File d'attente des mails, envoyée par un travail de fond |
 | `chivalet/app.py` | Assemblage : en-têtes de sécurité, pages d'erreur, fichiers statiques |
@@ -37,10 +39,10 @@ Règle : une page lit le formulaire (`formulaire()` vérifie le jeton), appelle 
 ## Lancer, tester
 
 ```
-python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest httpx
+python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest httpx2
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet donnees-exemple
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet demarrer
-.venv/bin/python -m pytest              # 63 tests, une quarantaine de secondes
+.venv/bin/python -m pytest              # 74 tests, une quarantaine de secondes
 ```
 
 ## Changer une table

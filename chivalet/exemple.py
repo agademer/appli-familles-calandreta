@@ -84,10 +84,79 @@ def remplir() -> None:
         db.add(Reponse(publication_id=ag.id, famille_id=roux.id, auteur_id=sofia.id))
         db.flush()
         _documents(db, j, sofia, joan, classes, martin, roux, benali, garcia)
+        _heures(db, j)
         db.commit()
     print(f"Données d'exemple créées. Mot de passe de tous les comptes : {MOT_DE_PASSE}")
     print("  claire.martin@exemple.fr (parent) · sofia.roux@exemple.fr (parent et bureau) · mirelha@exemple.fr (direction)")
     print("  joan@exemple.fr (enseignant GS-CP) · karim.benali@exemple.fr (parent et bureau)")
+    print("  ana.garcia@exemple.fr (parent, responsable de commission et porteuse de projet)")
+
+
+COMMISSIONS = [  # celles de heures-asso, avec leur catégorie
+    ("Burèu", "Vie de l'école"), ("Eveniments Lucratifs", "Lucratif"), ("Venda", "Lucratif"),
+    ("Recherche de nouveaux financements", "Lucratif"), ("Fêtes Calendaires (Inter'Cal)", "Culturel"),
+    ("Événements Internes", "Culturel"), ("Lenga e Cultura", "Culturel"), ("Heures associatives", "Vie de l'école"),
+    ("Communication", "Vie de l'école"), ("Travaux", "Vie de l'école"), ("Outils informatiques", "Vie de l'école"),
+    ("Locaux", "Vie de l'école"),
+]
+
+
+def _heures(db, j: date) -> None:
+    """Livrable 5 : commissions, un événement passé et deux à venir, quelques heures."""
+    from .annees import annee_courante
+    from .heures import reglage
+    from .models import Commission, Declaration, EvenementHeures, Inscription, MembreCommission, SituationHeures, Tache
+
+    annee = annee_courante(db)
+    reglage(db, annee)
+    par = {u.email.split(".")[0].split("@")[0]: u for u in db.scalars(select(Utilisateur))}
+    claire, sofia, karim, ana = par["claire"], par["sofia"], par["karim"], par["ana"]
+    cs = {}
+    for nom, cat in COMMISSIONS:
+        cs[nom] = Commission(nom=nom, categorie=cat)
+        db.add(cs[nom])
+    db.flush()
+    db.add_all([MembreCommission(commission_id=cs["Eveniments Lucratifs"].id, utilisateur_id=ana.id, responsable=True),
+                MembreCommission(commission_id=cs["Burèu"].id, utilisateur_id=sofia.id, responsable=True),
+                MembreCommission(commission_id=cs["Lenga e Cultura"].id, utilisateur_id=claire.id),
+                MembreCommission(commission_id=cs["Eveniments Lucratifs"].id, utilisateur_id=claire.id)])
+    castanhada = EvenementHeures(nom="Castanhada", date=j - timedelta(days=10), annee=annee, commission_id=cs["Fêtes Calendaires (Inter'Cal)"].id,
+                                 description="Fête des châtaignes dans la cour, avec les familles.", cree_par="Sofia Roux")
+    loto = EvenementHeures(nom="Loto de Nadal", date=j + timedelta(days=21), annee=annee, commission_id=cs["Eveniments Lucratifs"].id,
+                           grand_evenement=True, description="Le grand loto de Noël à la Maison pour tous. Il faut du monde !",
+                           cree_par="Ana Garcia")
+    ca = EvenementHeures(nom="Conseil d'administration", date=j + timedelta(days=12), annee=annee, commission_id=cs["Burèu"].id,
+                         compte_heures=False, description="Ouvert à tous les adhérents.", cree_par="Sofia Roux")
+    castanhada.porteurs.append(ana)
+    loto.porteurs.append(ana)
+    db.add_all([castanhada, loto, ca])
+    db.flush()
+    griller = Tache(evenement_id=castanhada.id, nom="Griller les châtaignes", debut="14:00", fin="17:00", heures=3, places=4)
+    buvette = Tache(evenement_id=castanhada.id, nom="Buvette", debut="15:00", fin="17:00", heures=2, places=2)
+    salle = Tache(evenement_id=loto.id, nom="Installer la salle", debut="17:00", fin="19:00", heures=2, places=4)
+    tenir = Tache(evenement_id=loto.id, nom="Tenir la buvette", debut="19:00", fin="23:00", heures=4, places=3)
+    lots = Tache(evenement_id=loto.id, nom="Chercher des lots chez les commerçants", heures=3, places=0)
+    presence = Tache(evenement_id=ca.id, nom="Participer", debut="18:30", fin="20:30", heures=0, places=0)
+    db.add_all([griller, buvette, salle, tenir, lots, presence])
+    db.flush()
+    db.add_all([Inscription(tache_id=griller.id, utilisateur_id=claire.id), Inscription(tache_id=griller.id, utilisateur_id=ana.id),
+                Inscription(tache_id=buvette.id, utilisateur_id=karim.id), Inscription(tache_id=tenir.id, utilisateur_id=sofia.id),
+                Inscription(tache_id=salle.id, utilisateur_id=claire.id)])
+    db.add_all([
+        Declaration(utilisateur_id=claire.id, declare_par_id=claire.id, annee=annee, evenement_id=castanhada.id, tache_id=griller.id,
+                    libelle=griller.nom, date=castanhada.date, preparation=1, participation=3, statut="attente",
+                    commentaire="J'ai aussi acheté les châtaignes la veille."),
+        Declaration(utilisateur_id=ana.id, declare_par_id=ana.id, annee=annee, evenement_id=castanhada.id, tache_id=griller.id,
+                    libelle=griller.nom, date=castanhada.date, participation=3, statut="attente"),
+        Declaration(utilisateur_id=claire.id, declare_par_id=claire.id, annee=annee, commission_id=cs["Lenga e Cultura"].id,
+                    libelle="Traduction du livret d'accueil en occitan", date=j - timedelta(days=30), preparation=4,
+                    statut="valide", valide_par="Sofia Roux"),
+        Declaration(utilisateur_id=karim.id, declare_par_id=karim.id, annee=annee, evenement_id=castanhada.id, tache_id=buvette.id,
+                    libelle=buvette.nom, date=castanhada.date, participation=2, statut="valide", valide_par="Ana Garcia",
+                    source="presence"),
+    ])
+    db.add(SituationHeures(utilisateur_id=sofia.id, annee=annee, forfait=True, motif="présidente"))
+    db.flush()
 
 
 def _faux_pdf(titre: str) -> bytes:

@@ -1,0 +1,16 @@
+{% macro statut_h(s) -%}
+<span class="pastille {{ {'attente': 'p-recu', 'valide': 'p-valide', 'refuse': 'p-refaire'}[s] }}">{{ {'attente': 'En attente', 'valide': 'Validée', 'refuse': 'Refusée'}[s] }}</span>
+{%- endmacro %}
+{% macro categorie_h(etat) -%}
+<span class="pastille {{ {'ok': 'p-valide', 'attente': 'p-recu', 'manque': 'p-attente'}[etat] }}">{{ {'ok': 'fait', 'attente': 'en attente', 'manque': 'à faire'}[etat] }}</span>
+{%- endmacro %}
+{% macro jauge(b) -%}
+{# barre en SVG : le CSP de l'appli interdit les attributs style #}
+<svg class="jauge-heures" viewBox="0 0 100 4" preserveAspectRatio="none" role="img" aria-label="{{ b.pct_valide }} % des heures validées{% if b.pct_attente %}, {{ b.pct_attente }} % en attente{% endif %}">
+  <rect class="fond" x="0" y="0" width="100" height="4" rx="2"/>
+  {% if b.pct_attente %}<rect class="attente" x="{{ b.pct_valide }}" y="0" width="{{ b.pct_attente }}" height="4"/>{% endif %}
+  {% if b.pct_valide %}<rect class="valide" x="0" y="0" width="{{ b.pct_valide }}" height="4" rx="{{ 2 if b.pct_valide == 100 else 0 }}"/>{% endif %}
+</svg>
+{%- endmacro %}
+{% macro h(x) %}{{ "%g"|format(x) }} h{% endmacro %}
+{% macro mois_court(d) %}{{ ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][d.month - 1] }}{% endmacro %}

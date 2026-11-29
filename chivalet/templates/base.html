@@ -30,6 +30,7 @@
           {{ lien("/documents", "Documents", "folder2-open") }}
           {{ lien("/nouvelles", "Las novèlas", "newspaper") }}
           {{ lien("/agenda", "Agenda", "calendar3") }}
+          {{ lien("/heures", "Oras", "clock-history") }}
           {{ lien("/parent/famille", "Ma famille", "people") }}
         {% elif espace == "bureau" %}
           {{ lien("/bureau", "Tableau de bord", "speedometer2", True) }}
@@ -47,6 +48,21 @@
               <li><a class="dropdown-item" href="/bureau/paiements">Paiements HelloAsso</a></li>
               <li><a class="dropdown-item" href="/bureau/annee">Année et passage d'année</a></li>
               <li><a class="dropdown-item" href="/bureau/export/familles.xlsx">Export Excel des familles</a></li>
+            </ul>
+          </li>
+          {% set oras = request.url.path.startswith("/heures") %}
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle {% if oras %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-clock-history" aria-hidden="true"></i> Oras</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="/heures/bureau">Heures des parents</a></li>
+              <li><a class="dropdown-item" href="/heures/gestion">Événements et validations</a></li>
+              <li><a class="dropdown-item" href="/heures/commissions">Commissions</a></li>
+              <li><a class="dropdown-item" href="/heures/cautions">Cautions</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="/heures/reglages">Réglages de l'année</a></li>
+              <li><a class="dropdown-item" href="/heures/bilan">Bilan pour l'AG</a></li>
+              <li><a class="dropdown-item" href="/heures/export.xlsx">Export Excel des heures</a></li>
+              <li><a class="dropdown-item" href="/heures">Mes heures</a></li>
             </ul>
           </li>
           {{ lien("/equipe", "Équipe", "person-badge") }}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titre %}{{ "Modifier l'événement" if ev else "Nouvel événement" }}{% endblock %}
+{% macro v(cle, defaut='') %}{% set x = valeurs.get(cle, defaut) %}{{ x if x is string else defaut }}{% endmacro %}
+{% block contenu %}
+<p class="mb-2"><a href="{{ ('/heures/evenements/' ~ ev.id) if ev else '/heures/gestion' }}">← Retour</a></p>
+<h1 class="mb-3">{{ "Modifier l'événement" if ev else "Nouvel événement" }}</h1>
+<div class="card"><div class="card-body">
+<form method="post" action="{{ ('/heures/evenements/' ~ ev.id ~ '/modifier') if ev else '/heures/evenements-nouveau' }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="mb-3"><label class="form-label" for="nom">Nom</label><input class="form-control" id="nom" name="nom" required maxlength="160" placeholder="Carnaval" value="{{ v('nom') }}"></div>
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6"><label class="form-label" for="date">Date</label><input class="form-control" type="date" id="date" name="date" required value="{{ v('date') }}"></div>
+    <div class="col-sm-6"><label class="form-label" for="commission">Commission</label>
+      {% if organiser %}
+      <select class="form-select" id="commission" name="commission">
+        {% if moi.a_role("bureau") %}<option value="">Aucune (événement du bureau)</option>{% endif %}
+        {% for c in commissions %}<option value="{{ c.id }}" {% if v('commission') == c.id|string %}selected{% endif %}>{{ c.nom }} · {{ c.categorie }}</option>{% endfor %}
+      </select>
+      <div class="form-text">La catégorie de l'événement est celle de sa commission.</div>
+      {% else %}<input class="form-control" id="commission" value="{{ ev.commission.nom if ev and ev.commission else 'Aucune' }}" disabled>{% endif %}</div>
+  </div>
+  <div class="mb-3"><label class="form-label" for="description">Description</label><textarea class="form-control" id="description" name="description" rows="4" maxlength="3000">{{ v('description') }}</textarea></div>
+  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="grand" name="grand" value="1" {% if v('grand') %}checked{% endif %}><label class="form-check-label" for="grand">Grand événement de l'année</label></div>
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="ch" name="compte_heures" value="1" {% if v('compte_heures') %}checked{% endif %}><label class="form-check-label" for="ch">Compte des heures</label>
+    <div class="form-text">Décochez pour une présence qui compte seulement pour la catégorie (par exemple une assemblée).</div></div>
+  {% if organiser %}
+  <input type="hidden" name="porteurs_envoyes" value="1">
+  <div class="mb-3"><span class="form-label d-block">Porteurs de projet <span class="doux petit">(ils gèrent les tâches, notent les présents et valident les heures)</span></span>
+    {% set choisis = valeurs.get('porteurs') or [] %}{% if choisis is string %}{% set choisis = [choisis] %}{% endif %}
+    <div class="liste-cases">{% for p in parents %}<div class="form-check"><input class="form-check-input" type="checkbox" name="porteurs" value="{{ p.id }}" id="po{{ p.id }}" {% if p.id|string in choisis %}checked{% endif %}><label class="form-check-label" for="po{{ p.id }}">{{ p.nom }}</label></div>{% endfor %}</div></div>
+  {% endif %}
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-primary" type="submit">Enregistrer</button>
+    {% if ev and organiser %}<button class="btn btn-link text-danger ms-auto" name="action" value="supprimer" data-confirmer="Supprimer l'événement, ses tâches et ses inscriptions ? Les heures déjà déclarées restent.">Supprimer l'événement</button>{% endif %}
+  </div>
+</form></div></div>
+{% endblock %}
