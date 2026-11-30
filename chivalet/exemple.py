@@ -5,12 +5,12 @@ Refusé si la base contient déjà des comptes, et refusé en production.
 from __future__ import annotations
 
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import func, select
 
 from .db import nouvelle_session
-from .models import Classe, EnseignantClasse, Enfant, Famille, RoleUtilisateur, Utilisateur
+from .models import Classe, EnseignantClasse, Enfant, Famille, Publication, Reponse, RoleUtilisateur, Utilisateur
 from .securite import hacher_mot_de_passe
 
 MOT_DE_PASSE = "essai-chivalet"
@@ -62,6 +62,26 @@ def remplir() -> None:
         db.add(EnseignantClasse(utilisateur_id=joan.id, classe_id=classes["GS-CP"].id))
         marie = compte("marie@exemple.fr", "Marie Py", None, ("enseignant",))
         db.add(EnseignantClasse(utilisateur_id=marie.id, classe_id=classes["CE1-CE2"].id))
+        db.flush()
+        # quelques publications (livrable 2)
+        sofia = db.query(Utilisateur).filter_by(email="sofia.roux@exemple.fr").one()
+        j = date.today()
+        ag = Publication(type="evenement", titre="Assemblée générale de l'association", reponse="participe",
+                         texte="Au programme : bilan de l'année, budget et soirée de soutien.\nUn goûter est prévu pour les enfants.",
+                         date_evenement=j + timedelta(days=12), heure="18 h 30", lieu="Salle de motricité",
+                         auteur_id=sofia.id, auteur_nom="Sofia Roux (bureau)")
+        db.add(ag)
+        db.add(Publication(type="annonce", titre="École fermée le lundi 1er décembre", reponse="lu",
+                           texte="Journée pédagogique : pas de classe ni de cantine. Reprise mardi matin.",
+                           auteur_id=sofia.id, auteur_nom="Sofia Roux (bureau)"))
+        db.add(Publication(type="classe", titre="Atelier castanhas", classe_id=classes["GS-CP"].id,
+                           texte="Cette semaine, nous avons fait griller des châtaignes et appris la chanson de la castanhada.",
+                           auteur_id=joan.id, auteur_nom="Joan Vidal"))
+        db.add(Publication(type="evenement", titre="Sortie au Pont du Gard", classe_id=classes["GS-CP"].id, reponse="participe",
+                           texte="Prévoir un pique-nique et de bonnes chaussures.", date_evenement=j + timedelta(days=20),
+                           heure="8 h 30 - 17 h", auteur_id=joan.id, auteur_nom="Joan Vidal"))
+        db.flush()
+        db.add(Reponse(publication_id=ag.id, famille_id=roux.id, auteur_id=sofia.id))
         db.commit()
     print(f"Données d'exemple créées. Mot de passe de tous les comptes : {MOT_DE_PASSE}")
     print("  claire.martin@exemple.fr (parent) · sofia.roux@exemple.fr (parent et bureau) · mirelha@exemple.fr (direction)")

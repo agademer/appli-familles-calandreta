@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titre %}{{ pub.titre }}{% endblock %}
+{% block contenu %}
+<p class="mb-2"><a href="/nouvelles">← Las novèlas</a></p>
+{% with p = pub, complet = True, rep = ma_reponse, retour = '/nouvelles/' ~ pub.id %}{% include "partials/carte_publication.html" %}{% endwith %}
+{% if pub.modifie_le %}<p class="petit doux">Modifié le {{ pub.modifie_le|date_heure_fr }}.</p>{% endif %}
+{% if gerer %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-sm btn-outline-primary" href="/nouvelles/{{ pub.id }}/modifier"><i class="bi bi-pencil" aria-hidden="true"></i> Modifier</a>
+  <form method="post" action="/nouvelles/{{ pub.id }}/supprimer"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn-sm btn-outline-danger" type="submit" data-confirmer="Supprimer « {{ pub.titre }} » et ses photos ?">Supprimer</button></form>
+</div>
+{% if sans_image %}
+<div class="alert alert-warning alerte-perso petit"><strong>Droit à l'image :</strong> vérifiez que ces élèves n'apparaissent pas sur les photos
+  (famille qui refuse ou n'a pas encore répondu) : {% for e in sans_image %}{{ e.prenom }} {{ e.famille.nom }}{% if e.famille.droit_image == "refuse" %} (refus){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.</div>
+{% endif %}
+{% if bilan %}
+<div class="card"><div class="card-body">
+  <h2>Réponses : {{ bilan.ont_repondu|length }} famille{{ 's' if bilan.ont_repondu|length > 1 }} sur {{ bilan.destinataires|length }}</h2>
+  <div class="row g-3">
+    <div class="col-md-6"><h3 class="petit text-uppercase doux">{{ "Ont lu" if pub.reponse == "lu" else "Sont Ok/Disponibles" if pub.reponse == "dispo" else "Participent" }}</h3>
+      {% for f in bilan.ont_repondu %}<div class="petit">{{ f.nom }}</div>{% else %}<div class="petit doux">Personne pour l'instant.</div>{% endfor %}</div>
+    <div class="col-md-6"><h3 class="petit text-uppercase doux">Pas encore répondu</h3>
+      {% for f in bilan.sans_reponse %}<div class="petit">{{ f.nom }}</div>{% else %}<div class="petit doux">Tout le monde a répondu.</div>{% endfor %}</div>
+  </div>
+</div></div>
+{% endif %}
+{% endif %}
+{% endblock %}

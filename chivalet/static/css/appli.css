@@ -89,3 +89,22 @@ details>summary{cursor:pointer;font-weight:600;color:var(--action)}
 }
 
 .btn{white-space:nowrap}
+
+/* informations */
+.texte-pub{white-space:pre-line}
+.lien-titre{color:inherit;text-decoration:none}
+.lien-titre:hover{color:var(--action)}
+.carte-classe{background:var(--violet-pale)}
+.carte-evenement .date-evt,.date-evt{color:var(--bleu-texte);font-weight:600;font-size:.9rem}
+.pub-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.5rem}
+.pub-photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:.75rem;display:block}
+.plus-photos{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:.75rem;background:var(--gris-pale);
+  font-weight:800;font-size:1.25rem;text-decoration:none;color:var(--encre)}
+.photo-a-retirer span{display:block;font-size:.8rem;margin-top:.25rem}
+.jour-agenda{flex:none;width:3.2rem;text-align:center;background:var(--bleu-pale);color:var(--bleu-texte);border-radius:.75rem;padding:.35rem 0;line-height:1.1}
+.jour-agenda span{display:block;font-family:Nunito,Inter,sans-serif;font-weight:800;font-size:1.4rem}
+.jour-agenda small{font-size:.75rem}
+.cloche{position:relative}
+.cloche .compteur{position:absolute;top:-.3rem;right:-.35rem;background:var(--rouge);color:#fff;border-radius:999px;font-size:.65rem;font-weight:700;
+  min-width:1.1rem;height:1.1rem;line-height:1.1rem;text-align:center;padding:0 .25rem}
+.notif-nouvelle{background:var(--rouge-pale)}

@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import reglages
 from .db import nouvelle_session
 from .mail import TravailMails
-from .routes import bureau, compte, direction, equipe, parent, public
+from .routes import bureau, compte, direction, equipe, informations, parent, public
 from .securite import nouveau_jeton
 from .web import COOKIE_CSRF, DOSSIER, Contexte, PasConnecte, gabarits, jeton_csrf, rediriger
 
@@ -41,6 +41,9 @@ def creer_app(travail_mails: bool = True) -> FastAPI:
 
     @app.middleware("http")
     async def entetes(request: Request, appel_suivant):
+        # envoi trop gros (10 photos de téléphone au plus) : refusé avant d'être lu
+        if int(request.headers.get("content-length") or 0) > 150 * 1024 * 1024:
+            return Response("Envoi trop lourd.", status_code=413)
         # jeton anti-falsification des formulaires pour les visiteurs non connectés
         jeton = request.cookies.get(COOKIE_CSRF)
         nouveau = not jeton or len(jeton) < 20
@@ -59,7 +62,7 @@ def creer_app(travail_mails: bool = True) -> FastAPI:
         h["Cross-Origin-Opener-Policy"] = "same-origin"
         if r.cookies_securises:
             h["Strict-Transport-Security"] = "max-age=31536000"
-        if not request.url.path.startswith("/static/"):
+        if not request.url.path.startswith("/static/") and "cache-control" not in h:
             h["Cache-Control"] = "no-store"
         return reponse
 
@@ -78,7 +81,7 @@ def creer_app(travail_mails: bool = True) -> FastAPI:
         """Pour vérifier que l'appli répond (supervision de l'hébergeur)."""
         return {"etat": "ok"}
 
-    for module in (public, compte, parent, bureau, equipe, direction):
+    for module in (public, compte, parent, bureau, equipe, direction, informations):
         app.include_router(module.routeur)
 
     def _page_erreur(request: Request, statut: int, texte: str) -> Response:

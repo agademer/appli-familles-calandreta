@@ -27,9 +27,12 @@
         {%- endmacro %}
         {% if espace == "parent" %}
           {{ lien("/parent", "Accuèlh", "house", True) }}
+          {{ lien("/nouvelles", "Las novèlas", "newspaper") }}
+          {{ lien("/agenda", "Agenda", "calendar3") }}
           {{ lien("/parent/famille", "Ma famille", "people") }}
         {% elif espace == "bureau" %}
           {{ lien("/bureau", "Tableau de bord", "speedometer2", True) }}
+          {{ lien("/nouvelles", "Novèlas", "newspaper") }}
           {{ lien("/bureau/familles", "Familhas", "people") }}
           {{ lien("/bureau/inscriptions", "Inscriptions", "person-check") }}
           {{ lien("/bureau/invitations", "Invitations", "envelope-paper") }}
@@ -37,9 +40,13 @@
           {{ lien("/bureau/classes", "Classes", "grid") }}
         {% elif espace == "direction" %}
           {{ lien("/direction", "Direction", "shield-check", True) }}
+          {{ lien("/nouvelles", "Novèlas", "newspaper") }}
+          {{ lien("/agenda", "Agenda", "calendar3") }}
           {{ lien("/equipe", "Équipe", "person-badge") }}
         {% elif espace == "enseignant" %}
           {{ lien("/enseignant", "Escolans", "backpack") }}
+          {{ lien("/nouvelles", "Novèlas", "newspaper") }}
+          {{ lien("/agenda", "Agenda", "calendar3") }}
         {% endif %}
       </ul>
       <div class="d-flex flex-wrap flex-xl-nowrap align-items-center gap-2 py-2 py-xl-0">
@@ -52,6 +59,7 @@
           </select>
         </form>
         {% endif %}
+        <a class="btn btn-sm btn-outline-secondary cloche" href="/notifications" aria-label="Notifications{% if nb_notifs %} : {{ nb_notifs }} nouvelle(s){% endif %}"><i class="bi bi-bell" aria-hidden="true"></i>{% if nb_notifs %}<span class="compteur">{{ nb_notifs if nb_notifs < 100 else "99+" }}</span>{% endif %}</a>
         <a class="btn btn-sm btn-outline-secondary" href="/compte"><i class="bi bi-person-circle" aria-hidden="true"></i> {{ moi.prenom }}</a>
         <form method="post" action="/deconnexion">
           <input type="hidden" name="csrf" value="{{ csrf }}">

@@ -1,0 +1,41 @@
+{# Carte d'une publication. Variables : p (Publication), complet (texte entier ?), rep (réponse de la famille ou None), retour #}
+{% set couleurs = {"annonce": "p-info", "evenement": "p-recu", "classe": "p-classe"} %}
+<article class="card mb-3 carte-pub carte-{{ p.type }}" id="p{{ p.id }}">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <span class="pastille {{ couleurs[p.type] }}">{{ {"annonce": "Annonce", "evenement": "Événement", "classe": "Vie de la classe"}[p.type] }}</span>
+      <span class="pastille p-attente">{{ p.classe.nom if p.classe else "Toute l'école" }}</span>
+      <span class="petit doux ms-auto">{{ p.cree_le|date_fr }}</span>
+    </div>
+    <h3 class="mb-1"><a class="lien-titre" href="/nouvelles/{{ p.id }}">{{ p.titre }}</a></h3>
+    {% if p.date_evenement %}
+    <div class="date-evt mb-2"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ p.date_evenement|date_long }}{% if p.heure %} · {{ p.heure }}{% endif %}{% if p.lieu %} · {{ p.lieu }}{% endif %}</div>
+    {% endif %}
+    {% if p.texte %}<div class="texte-pub">{% if complet %}{{ p.texte }}{% else %}{{ p.texte|truncate(280) }}{% endif %}</div>{% endif %}
+    {% if p.photos %}
+    <div class="pub-photos mt-2">
+      {% for ph in (p.photos if complet else p.photos[:4]) %}
+      <a href="/photos/{{ ph.id }}" target="_blank" rel="noopener"><img src="/photos/{{ ph.id }}" alt="Photo {{ loop.index }} : {{ p.titre }}" loading="lazy"></a>
+      {% endfor %}
+      {% if not complet and p.photos|length > 4 %}<a class="plus-photos" href="/nouvelles/{{ p.id }}">+{{ p.photos|length - 4 }}</a>{% endif %}
+    </div>
+    {% endif %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+      <span class="petit doux">{{ p.auteur_nom }}</span>
+      {% if p.reponse != "aucune" and espace == "parent" and (concerne is not defined or concerne) %}
+      <form method="post" action="/nouvelles/{{ p.id }}/repondre" class="ms-auto">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="retour" value="{{ retour or ('/nouvelles/' ~ p.id) }}">
+        {% if rep %}
+          <span class="pastille p-valide me-1"><i class="bi bi-check2" aria-hidden="true"></i> {{ "Lu" if p.reponse == "lu" else "Vous avez répondu « Ok/Disponible » " if p.reponse == "dispo" else "Vous participez" }}</span>
+          {% if p.reponse == "participe" or p.reponse == "dispo"  %}<button class="btn btn-sm btn-link" name="reponse" value="non" type="submit">Annuler</button>{% endif %}
+        {% else %}
+          <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">{{ "J'ai lu" if p.reponse == "lu" else "Je suis ok/disponible" if p.reponse == "dispo" else "Je participe" }}</button>
+        {% endif %}
+      </form>
+      {% elif not complet %}
+      <a class="petit ms-auto" href="/nouvelles/{{ p.id }}">Lire</a>
+      {% endif %}
+    </div>
+  </div>
+</article>

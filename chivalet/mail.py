@@ -20,7 +20,7 @@ from sqlalchemy import select
 
 from .config import reglages
 from .db import nouvelle_session
-from .models import Mail, maintenant
+from .models import Mail, Notification, maintenant
 
 log = logging.getLogger("chivalet.mail")
 ESSAIS_MAX = 5
@@ -85,8 +85,11 @@ def traiter_file() -> int:
                 m.corps = _masquer(m.corps)
             m.le = maintenant() if m.statut != "a_reessayer" else m.le
         # le journal des mails est gardé un an
-        for vieux in db.scalars(select(Mail).where(Mail.le < maintenant() - timedelta(days=365))):
+        for vieux in db.scalars(select(Mail).where(Mail.le < maintenant() - timedelta(days=365)).limit(500)):
             db.delete(vieux)
+        # et les notifications de la cloche aussi
+        for vieille in db.scalars(select(Notification).where(Notification.le < maintenant() - timedelta(days=365)).limit(500)):
+            db.delete(vieille)
         db.commit()
     return n
 

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titre %}Les nouvelles{% endblock %}
+{% block contenu %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="flex-grow-1 mb-0">Las novèlas</h1>
+  {% if peut_publier %}<a class="btn btn-primary btn-sm" href="/nouvelles-publier"><i class="bi bi-plus-lg" aria-hidden="true"></i> Publier</a>{% endif %}
+</div>
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Filtrer">
+  {% for code, nom in [("", "Tout"), ("annonce", "Annonces"), ("evenement", "Événements"), ("classe", "Vie des classes")] %}
+  <a class="btn btn-sm {{ 'btn-primary' if type_ == code else 'btn-outline-secondary' }}" href="/nouvelles{{ ('?type=' ~ code) if code }}">{{ nom }}</a>
+  {% endfor %}
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="/agenda"><i class="bi bi-calendar3" aria-hidden="true"></i> Agenda</a>
+</nav>
+{% for p in pubs %}
+  {% with rep = reponses.get(p.id), retour = request.url.path ~ (('?' ~ request.url.query) if request.url.query else '') ~ '#p' ~ p.id %}{% include "partials/carte_publication.html" %}{% endwith %}
+{% else %}
+<div class="card"><div class="card-body doux">Rien de publié pour l'instant.</div></div>
+{% endfor %}
+<div class="d-flex justify-content-between">
+  {% if num > 1 %}<a class="btn btn-sm btn-outline-secondary" href="?{{ ('type=' ~ type_ ~ '&') if type_ }}page={{ num - 1 }}">← Plus récentes</a>{% else %}<span></span>{% endif %}
+  {% if suite %}<a class="btn btn-sm btn-outline-secondary" href="?{{ ('type=' ~ type_ ~ '&') if type_ }}page={{ num + 1 }}">Plus anciennes →</a>{% endif %}
+</div>
+{% endblock %}

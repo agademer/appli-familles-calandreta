@@ -24,6 +24,7 @@ from .models import (
     Invitation,
     JetonMotDePasse,
     Journal,
+    Notification,
     RoleUtilisateur,
     SessionConnexion,
     Utilisateur,
@@ -66,16 +67,26 @@ def comptes_avec_role(db: Session, role: str) -> list[Utilisateur]:
     )
 
 
-def prevenir_role(db: Session, role: str, sujet: str, corps: str, sauf: Utilisateur | None = None) -> None:
+def notifier(db: Session, u: Utilisateur, type_: str, titre: str, texte_: str = "", chemin: str = "",
+             par_mail: bool = True) -> None:
+    """Notification sous la cloche, et mail si la personne a choisi « par mail » ou « les deux »."""
+    db.add(Notification(utilisateur_id=u.id, type=type_, titre=titre[:200], texte=texte_[:3000], lien=chemin[:300]))
+    if par_mail and u.actif and u.notifications in ("mail", "les_deux"):
+        corps = texte_ + (f"\n\n{lien(chemin)}" if chemin else "")
+        mail.mettre_en_file(db, u.email, titre, corps)
+
+
+def prevenir_role(db: Session, role: str, sujet: str, corps: str, sauf: Utilisateur | None = None, chemin: str = "") -> None:
     for u in comptes_avec_role(db, role):
         if sauf is None or u.id != sauf.id:
-            mail.mettre_en_file(db, u.email, sujet, corps)
+            notifier(db, u, "equipe", sujet, corps, chemin)
 
 
-def prevenir_famille(db: Session, famille: Famille, sujet: str, corps: str, sauf: Utilisateur | None = None) -> None:
+def prevenir_famille(db: Session, famille: Famille, sujet: str, corps: str, sauf: Utilisateur | None = None,
+                     chemin: str = "") -> None:
     for u in famille.parents:
         if u.actif and (sauf is None or u.id != sauf.id):
-            mail.mettre_en_file(db, u.email, sujet, corps)
+            notifier(db, u, "famille", sujet, corps, chemin)
 
 
 # ---------------------------------------------------------------- invitations
@@ -328,9 +339,8 @@ def repondre_accueil(db: Session, parent: Utilisateur, demandeur: Utilisateur, a
     if accepter:
         demandeur.famille_id = famille.id
         journaliser(db, parent, "accueil accepté", f"{demandeur.email} rejoint la famille {famille.nom}")
-        mail.mettre_en_file(db, demandeur.email, f"Bienvenue dans la famille {famille.nom}",
-                            f"{parent.nom} a accepté : vous voyez maintenant les informations de la famille "
-                            f"{famille.nom}.\n{lien('/')}")
+        notifier(db, demandeur, "famille", f"Bienvenue dans la famille {famille.nom}",
+                 f"{parent.nom} a accepté : vous voyez maintenant les informations de la famille {famille.nom}.", "/")
         prevenir_famille(db, famille, f"{demandeur.nom} a rejoint votre famille",
                          f"{parent.nom} a accepté que {demandeur.nom} ({demandeur.email}) rejoigne la famille "
                          f"{famille.nom}.", sauf=parent)
@@ -490,8 +500,8 @@ def valider_enseignant(db: Session, direction: Utilisateur, cible: Utilisateur, 
         for c in attente:
             c.en_attente = False
         texte_ = f"{direction.nom} (direction) a validé {cible.nom} comme enseignant" + (f" pour : {noms}" if noms else "")
-        mail.mettre_en_file(db, cible.email, "Votre compte enseignant est validé",
-                            "La direction a validé votre accès" + (f" aux classes : {noms}" if noms else "") + f".\n{lien('/')}")
+        notifier(db, cible, "equipe", "Votre compte enseignant est validé",
+                 "La direction a validé votre accès" + (f" aux classes : {noms}" if noms else "") + ".", "/enseignant")
     else:
         for c in attente:
             cible.classes_lignes.remove(c)
