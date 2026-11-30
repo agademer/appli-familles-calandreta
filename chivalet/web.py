@@ -79,6 +79,7 @@ gabarits.env.filters["date_long"] = date_long
 gabarits.env.filters["mois_annee"] = mois_annee
 gabarits.env.filters["date_heure_fr"] = date_heure_fr
 gabarits.env.globals["NIVEAUX"] = NIVEAUX
+gabarits.env.globals["STATUTS"] = __import__("chivalet.models", fromlist=["STATUTS"]).STATUTS
 gabarits.env.globals["NOMS_ROLES"] = NOMS_ROLES
 gabarits.env.globals["version"] = __version__
 

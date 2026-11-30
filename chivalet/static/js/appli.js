@@ -51,6 +51,13 @@
   document.addEventListener("change", function (ev) { if (ev.target.id === "role-enseignant") majClasses(); });
   majClasses();
 
+  // Nouvelle demande de document : liste des familles seulement pour « Quelques familles »
+  document.addEventListener("change", function (ev) {
+    if (!ev.target.matches("[data-choix-familles]")) return;
+    var z = document.getElementById("zone-familles");
+    if (z) z.hidden = ev.target.value !== "familles";
+  });
+
   // Formulaire « Publier » : date, heure et lieu seulement pour un événement
   document.addEventListener("change", function (ev) {
     if (!ev.target.matches("[data-type-publication]")) return;

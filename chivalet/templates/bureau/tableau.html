@@ -13,6 +13,7 @@
   {{ tuile("/bureau/inscriptions", chiffres.a_placer, "enfants à placer dans une classe", True) }}
   {{ tuile("/bureau/invitations", chiffres.invitations, "invitations pas encore utilisées") }}
   {{ tuile("/equipe", chiffres.enseignants, "comptes enseignants en attente de la direction") }}
+  {{ tuile("/documents", chiffres.a_verifier, "documents à vérifier", True) }}
   {{ tuile("/bureau/mails", chiffres.mails_echec, "mails non partis", True) }}
 </div>
 {% if not classes %}
@@ -34,6 +35,6 @@
 {% endif %}
 <div class="card"><div class="card-body">
   <h2>Prochaines versions</h2>
-  <p class="petit doux mb-0">Annonces et agenda, demandes de documents, paiements HelloAsso, heures associatives, passage d'année et exports arrivent dans les livrables suivants.</p>
+  <p class="petit doux mb-0">Paiements HelloAsso, passage d'année, exports et heures associatives arrivent dans les livrables suivants.</p>
 </div></div>
 {% endblock %}

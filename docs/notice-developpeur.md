@@ -2,7 +2,7 @@
 
 ## Outils
 
-Python 3.10+, FastAPI (serveur web), Pillow (photos), Jinja2 (gabarits HTML), Bootstrap 5.3 et Bootstrap Icons (copiés dans
+Python 3.10+, FastAPI (serveur web), Pillow (photos), pypdf et fpdf2 (PDF), Jinja2 (gabarits HTML), Bootstrap 5.3 et Bootstrap Icons (copiés dans
 `chivalet/static/vendor`, aucun appel à un autre site), SQLAlchemy 2 (tables), Alembic (évolutions de la base),
 SQLite (un seul fichier), Uvicorn (serveur HTTP). Pas de Node, pas de Docker, rien à compiler.
 
@@ -14,9 +14,12 @@ SQLite (un seul fichier), Uvicorn (serveur HTTP). Pas de Node, pas de Docker, ri
 | `chivalet/models.py` | Les tables |
 | `chivalet/services.py` | **Les règles et les contrôles de droits** (invitations, inscriptions, rôles, validations, familles), notifications |
 | `chivalet/informations.py` | Règles des publications : qui publie, qui voit, réponses, droit à l'image (livrable 2) |
+| `chivalet/documents.py` | Règles des documents : familles et enfants concernés, statuts, qui voit/ouvre/valide (santé), dépôts, relances, rappels (livrable 3) |
+| `chivalet/fichiers.py` | Fichiers déposés et modèles : vérification des PDF et des photos, rangement dans `donnees/fichiers/depots` et `modeles` |
+| `chivalet/exports.py` | « Tous les fichiers » (ZIP) et « Tout imprimer » (PDF, avec pypdf et fpdf2) |
 | `chivalet/photos.py` | Photos : vérification, redressement, réduction, retrait des métadonnées, rangement dans `donnees/fichiers/photos` |
 | `chivalet/web.py` | Connexion (sessions), protection des formulaires, messages, rendu des pages, formats de date |
-| `chivalet/routes/*.py` | Les pages, par espace : `public`, `compte`, `parent`, `bureau`, `equipe` (bureau + direction), `direction` (direction + enseignant), `informations` (nouvelles, agenda, photos, cloche) |
+| `chivalet/routes/*.py` | Les pages, par espace : `public`, `compte`, `parent`, `bureau`, `equipe` (bureau + direction), `direction` (direction + enseignant), `informations` (nouvelles, agenda, photos, cloche), `documents` |
 | `chivalet/templates/` | Les écrans (un dossier par espace) ; `base.html` = cadre commun |
 | `chivalet/mail.py` | File d'attente des mails, envoyée par un travail de fond |
 | `chivalet/app.py` | Assemblage : en-têtes de sécurité, pages d'erreur, fichiers statiques |
@@ -34,7 +37,7 @@ Règle : une page lit le formulaire (`formulaire()` vérifie le jeton), appelle 
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest httpx
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet donnees-exemple
 CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet demarrer
-.venv/bin/python -m pytest              # 42 tests, une vingtaine de secondes
+.venv/bin/python -m pytest              # 56 tests, une demi-minute
 ```
 
 ## Changer une table
@@ -60,6 +63,9 @@ CHIVALET_DONNEES=donnees-essai .venv/bin/python -m chivalet demarrer
 - En-têtes : politique de contenu stricte (`script-src 'self'`, pas de code dans les pages), `X-Frame-Options`,
   `Referrer-Policy: same-origin`, HSTS en https, pages non mises en cache.
 - Gabarits Jinja2 avec échappement automatique (testé avec du code piégé dans un nom).
+- Documents déposés : même principe que les photos (adresse `/documents/fichier/<n°>` qui vérifie les droits à chaque
+  ouverture) ; règles « santé » dans `documents.py` (`peut_ouvrir`, `peut_traiter`, `ligne_visible`), ouvertures des
+  documents de santé notées dans le journal. Rappels automatiques lancés par le travail de fond (`mail.py`).
 - Photos : jamais servies comme fichiers publics ; l'adresse `/photos/<n°>` vérifie à chaque fois que la personne voit la
   publication. Fichier relu et réenregistré par Pillow (un faux fichier est refusé), nom aléatoire, envoi limité à 150 Mo.
 - Règles reprises de la relecture de la version PocketBase (17 et 23 nov. 2026) : comptes seulement sur invitation ;
