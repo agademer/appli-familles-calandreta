@@ -27,10 +27,10 @@
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="retour" value="{{ retour or ('/nouvelles/' ~ p.id) }}">
         {% if rep %}
-          <span class="pastille p-valide me-1"><i class="bi bi-check2" aria-hidden="true"></i> {{ "Lu" if p.reponse == "lu" else "Vous participez" }}</span>
-          {% if p.reponse == "participe" %}<button class="btn btn-sm btn-link" name="reponse" value="non" type="submit">Annuler</button>{% endif %}
+          <span class="pastille p-valide me-1"><i class="bi bi-check2" aria-hidden="true"></i> {{ "Lu" if p.reponse == "lu" else "Vous avez répondu « Ok/Disponible » " if p.reponse == "dispo" else "Vous participez" }}</span>
+          {% if p.reponse == "participe" or p.reponse == "dispo"  %}<button class="btn btn-sm btn-link" name="reponse" value="non" type="submit">Annuler</button>{% endif %}
         {% else %}
-          <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">{{ "J'ai lu" if p.reponse == "lu" else "Je participe" }}</button>
+          <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">{{ "J'ai lu" if p.reponse == "lu" else "Je suis ok/disponible" if p.reponse == "dispo" else "Je participe" }}</button>
         {% endif %}
       </form>
       {% elif not complet %}

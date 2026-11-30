@@ -41,3 +41,4 @@ plutôt que repartir de zéro. **En attente de l'archive du code d'heures-asso**
   classe, photos réduites et sans métadonnées visibles des seules familles concernées, rappel du droit à l'image à
   l'auteur, « J'ai lu » / « Je participe » avec la liste de qui a répondu, agenda, cloche des notifications (mail selon
   la préférence de chacun), accueil des parents avec « À faire » et « À venir ». 42 tests.
+- 30 nov. 2026 : Antoine ajoute la possibilité de demander "Je suis Ok/Dispo" dans les réponses possibles (annulable comme "Je participe"). (TODO à court terme: Rajouter des tests correspondants. TODO dans le futur --> Permettre à celle qui a publier le message de "Sélectionner" une ou plusieurs personnes disponible ce qui les informes et les "verrouille", il ne peuvent plus annuler leur dispo une fois sélectionné.)

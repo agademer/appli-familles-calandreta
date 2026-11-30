@@ -18,9 +18,9 @@
     {% for p in a_repondre %}
     <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
       <div class="flex-grow-1"><a class="lien-titre fw-semibold" href="/nouvelles/{{ p.id }}">{{ p.titre }}</a>
-        <div class="petit doux">{{ "Merci de confirmer la lecture" if p.reponse == "lu" else "Participez-vous ?" }}{% if p.date_evenement %} · {{ p.date_evenement|date_long }}{% endif %}</div></div>
+        <div class="petit doux">{{ "Merci de confirmer la lecture" if p.reponse == "lu" else "Merci de confirmer si vous êtes ok/disponible" if p.reponse == "dispo" else "Participez-vous ?" }}{% if p.date_evenement %} · {{ p.date_evenement|date_long }}{% endif %}</div></div>
       <form method="post" action="/nouvelles/{{ p.id }}/repondre"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="retour" value="/parent">
-        <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">{{ "J'ai lu" if p.reponse == "lu" else "Je participe" }}</button></form>
+        <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">{{ "J'ai lu" if p.reponse == "lu" else "Je suis ok/disponible" if p.reponse == "dispo" else "Je participe" }}</button></form>
     </div>
     {% endfor %}
   </div></div>

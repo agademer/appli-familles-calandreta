@@ -248,7 +248,7 @@ class Journal(Base):
 # ---------------------------------------------------------------- livrable 2 : informations
 
 TYPES_PUBLICATION = {"annonce": "Annonce", "evenement": "Événement", "classe": "Vie de la classe"}
-REPONSES = {"aucune": "Pas de réponse demandée", "lu": "« J'ai lu »", "participe": "« Je participe »"}
+REPONSES = {"aucune": "Pas de réponse demandée", "lu": "« J'ai lu »", "participe": "« Je participe »", "dispo": "« Je suis ok/disponible »"}
 
 
 class Publication(Base):

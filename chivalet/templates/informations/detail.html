@@ -18,7 +18,7 @@
 <div class="card"><div class="card-body">
   <h2>Réponses : {{ bilan.ont_repondu|length }} famille{{ 's' if bilan.ont_repondu|length > 1 }} sur {{ bilan.destinataires|length }}</h2>
   <div class="row g-3">
-    <div class="col-md-6"><h3 class="petit text-uppercase doux">{{ "Ont lu" if pub.reponse == "lu" else "Participent" }}</h3>
+    <div class="col-md-6"><h3 class="petit text-uppercase doux">{{ "Ont lu" if pub.reponse == "lu" else "Sont Ok/Disponibles" if pub.reponse == "dispo" else "Participent" }}</h3>
       {% for f in bilan.ont_repondu %}<div class="petit">{{ f.nom }}</div>{% else %}<div class="petit doux">Personne pour l'instant.</div>{% endfor %}</div>
     <div class="col-md-6"><h3 class="petit text-uppercase doux">Pas encore répondu</h3>
       {% for f in bilan.sans_reponse %}<div class="petit">{{ f.nom }}</div>{% else %}<div class="petit doux">Tout le monde a répondu.</div>{% endfor %}</div>
