@@ -11,7 +11,7 @@
 {% for lg in lignes %}
 <div class="card mb-3"><div class="card-body">
   <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-    <h2 class="h3 mb-0 flex-grow-1">{{ lg.enfant.prenom if lg.enfant else "Pour la famille" }}</h2>{{ pastille(lg.statut) }}
+    <h2 class="h3 mb-0 flex-grow-1">{{ lg.qui or "Pour la famille" }}</h2>{{ pastille(lg.statut) }}
   </div>
   {% if lg.statut == "refaire" %}<div class="alert alert-danger alerte-perso py-2 petit mb-2"><strong>À refaire :</strong> {{ lg.depot.motif }}</div>{% endif %}
   {% if lg.depot %}
@@ -22,7 +22,7 @@
   {% if lg.statut != "valide" %}
   <form method="post" action="/documents/{{ d.id }}/deposer" enctype="multipart/form-data" class="mt-2">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    {% if lg.enfant %}<input type="hidden" name="enfant" value="{{ lg.enfant.id }}">{% endif %}
+    {% if lg.enfant %}<input type="hidden" name="enfant" value="{{ lg.enfant.id }}">{% endif %}{% if lg.parent %}<input type="hidden" name="parent" value="{{ lg.parent.id }}">{% endif %}
     <label class="form-label petit" for="fichiers-{{ lg.cle }}">{{ "Remplacer par un autre envoi" if lg.depot else "Envoyer le document" }} (PDF ou photo, {{ FICHIERS_MAX }} fichiers au plus, par ex. recto et verso)</label>
     <div class="d-flex flex-wrap gap-2">
       <input class="form-control" type="file" id="fichiers-{{ lg.cle }}" name="fichiers" accept="application/pdf,image/jpeg,image/png,image/webp" multiple required>

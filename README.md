@@ -97,6 +97,19 @@ On peut aussi installer l'appli comme un paquet : `pip install appli-chivalet-1.
 
 Rappels automatiques : ils partent chaque matin à partir de 7 h tant que l'appli tourne (aucune tâche planifiée à régler).
 
+## Version 1.2.1 : demandes d'Antoine (issue #3)
+
+- **« Je suis ok/disponible »** (ajout d'Antoine) : couvert par des tests.
+- **Téléphone obligatoire** à l'inscription (vérifié dans le formulaire et sur le serveur) ; un compte déjà créé sans
+  numéro voit un rappel jusqu'à ce qu'il l'ajoute.
+- **Publications mises en forme** : gras, italique, souligné, listes, liens, avec un petit éditeur ; le HTML est
+  nettoyé sur le serveur (nh3, liste blanche) à l'enregistrement et à l'affichage.
+- **Inscriptions à valider** : un bouton « Valider » par enfant, en plus de « Valider toutes les classes choisies ».
+- **Notifications** : les adresses web sont cliquables (nouvel onglet).
+- **Documents par parent** : « un par famille », « un par enfant » ou « un par parent » (fiche d'adhésion…).
+- **Fin d'année** : les fichiers de santé des années passées sont effacés automatiquement à partir du 1er août ; ce
+  qui est effacé et ce qui reste est décrit dans `docs/fin-d-annee.md`.
+
 ## Sécurité, en bref
 
 Contrôles faits par le serveur (pas seulement par les écrans) ; mots de passe chiffrés (scrypt) ; sessions côté serveur

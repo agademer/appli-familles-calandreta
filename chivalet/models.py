@@ -356,6 +356,7 @@ class Demande(Base):
     destinataires: Mapped[str] = mapped_column(String(10), default="ecole")
     classe_id: Mapped[int | None] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), nullable=True, index=True)
     par_enfant: Mapped[bool] = mapped_column(Boolean, default=False)
+    par_parent: Mapped[bool] = mapped_column(Boolean, default=False)  # un par responsable légal (fiche d'adhésion…)
     validation: Mapped[bool] = mapped_column(Boolean, default=True)
     sante: Mapped[bool] = mapped_column(Boolean, default=False)
     rappel_jours: Mapped[int] = mapped_column(Integer, default=3)  # 0 = pas de rappel automatique
@@ -374,13 +375,14 @@ class Demande(Base):
 
 
 class Depot(Base):
-    """Ce qu'une famille a rendu pour une demande (et un enfant si la demande est par enfant)."""
+    """Ce qu'une famille a rendu pour une demande (et un enfant, ou un parent, si la demande est par enfant ou par parent)."""
 
     __tablename__ = "depots"
     id: Mapped[int] = mapped_column(primary_key=True)
     demande_id: Mapped[int] = mapped_column(ForeignKey("demandes.id", ondelete="CASCADE"), index=True)
     famille_id: Mapped[int] = mapped_column(ForeignKey("familles.id", ondelete="CASCADE"), index=True)
     enfant_id: Mapped[int | None] = mapped_column(ForeignKey("enfants.id", ondelete="CASCADE"), nullable=True)
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), nullable=True)
     statut: Mapped[str] = mapped_column(String(10))  # recu / valide / rendu / refaire
     motif: Mapped[str] = mapped_column(String(300), default="")
     depose_par: Mapped[str] = mapped_column(String(160), default="")
@@ -391,6 +393,7 @@ class Depot(Base):
     demande: Mapped[Demande] = relationship(back_populates="depots")
     famille: Mapped[Famille] = relationship()
     enfant: Mapped[Enfant | None] = relationship()
+    parent: Mapped[Utilisateur | None] = relationship()
     fichiers: Mapped[list[FichierDepot]] = relationship(cascade="all, delete-orphan", order_by="FichierDepot.id")
 
 

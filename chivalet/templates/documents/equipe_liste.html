@@ -15,7 +15,7 @@
   <tr>
     <td><a href="/documents/{{ d.id }}"><strong>{{ d.titre }}</strong></a>
       {% if d.sante %}<span class="pastille p-classe"><i class="bi bi-lock" aria-hidden="true"></i> santé</span>{% endif %}
-      <div class="petit doux">{{ d.auteur_nom }}{% if d.par_enfant %} · un par enfant{% endif %}{% if not d.validation %} · sans validation{% endif %}</div></td>
+      <div class="petit doux">{{ d.auteur_nom }}{% if d.par_enfant %} · un par enfant{% elif d.par_parent %} · un par parent{% endif %}{% if not d.validation %} · sans validation{% endif %}</div></td>
     <td class="petit">{{ d.classe.nom if d.destinataires == "classe" and d.classe else ("Quelques familles" if d.destinataires == "familles" else "Toute l'école") }}</td>
     <td class="petit {% if d.date_limite < aujourdhui and c.manquants %}text-danger fw-semibold{% endif %}">{{ d.date_limite|date_fr }}</td>
     <td class="petit"><strong>{{ c.complets }}</strong>/{{ c.total }}

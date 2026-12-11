@@ -98,7 +98,8 @@ async def creer(request: Request, ctx: Contexte = Depends(_ctx)) -> Response:
             titre=texte(f, "titre", 160), explication=texte(f, "explication", 2000), date_limite=_date(f, "date_limite"),
             destinataires="classe" if classe_id else dest, classe_id=classe_id,
             familles_ids=[int(x) for x in liste(f, "familles") if x.isdigit()],
-            par_enfant=texte(f, "par", 10) == "enfant", validation=bool(f.get("validation")), sante=bool(f.get("sante")),
+            par_enfant=texte(f, "par", 10) == "enfant", par_parent=texte(f, "par", 10) == "parent",
+            validation=bool(f.get("validation")), sante=bool(f.get("sante")),
             rappel_jours=entier(f, "rappel_jours") or 0)
         envoi = await fichiers_envoyes(f, "modele")
         d, cree = doc.creer(db, ctx.utilisateur, s, envoi[0] if envoi else None, bool(f.get("prevenir")))
@@ -152,7 +153,8 @@ async def deposer(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> 
     crees: list[str] = []
     try:
         enfant_id = entier(f, "enfant") or None
-        dep, crees, anciens = doc.deposer(db, u, d, famille, enfant_id, await fichiers_envoyes(f, "fichiers"))
+        dep, crees, anciens = doc.deposer(db, u, d, famille, enfant_id, await fichiers_envoyes(f, "fichiers"),
+                                          entier(f, "parent") or None)
         db.commit()
     except Refus as e:
         db.rollback()

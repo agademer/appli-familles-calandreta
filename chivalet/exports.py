@@ -54,7 +54,7 @@ def a_exporter(db, u: Utilisateur, d: Demande, depot_id: int | None = None) -> t
     manquants = [lg for lg in ls if lg.statut in ("attente", "retard", "refaire")]
     def cle(lg: doc.Ligne) -> tuple:
         c = _classe(lg)
-        return (c.ordre if c else 99, _classe_de(lg), lg.famille.nom.lower(), lg.enfant.prenom.lower() if lg.enfant else "")
+        return (c.ordre if c else 99, _classe_de(lg), lg.famille.nom.lower(), lg.qui.lower())
     return sorted(avec, key=cle), sorted(manquants, key=cle)
 
 

@@ -10,7 +10,7 @@
     <strong class="flex-grow-1">{{ d.titre }}</strong>
     <span class="petit doux">avant le {{ d.date_limite|date_fr }}</span>
   </div>
-  <div class="mt-1">{% for lg in etats[d.id] %}<span class="me-2">{% if lg.enfant %}<span class="petit">{{ lg.enfant.prenom }}</span> {% endif %}{{ pastille(lg.statut) }}</span>{% endfor %}
+  <div class="mt-1">{% for lg in etats[d.id] %}<span class="me-2">{% if lg.qui %}<span class="petit">{{ lg.qui }}</span> {% endif %}{{ pastille(lg.statut) }}</span>{% endfor %}
     {% if d.sante %}<span class="pastille p-classe"><i class="bi bi-lock" aria-hidden="true"></i> santé</span>{% endif %}</div>
 </div></div></a>
 {% else %}
