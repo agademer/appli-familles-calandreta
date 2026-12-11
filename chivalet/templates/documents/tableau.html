@@ -14,7 +14,7 @@
   <tbody>
   {% for f in familles %}<tr>
     <th scope="row" class="petit">{% if moi.a_role("bureau") and espace == "bureau" %}<a href="/bureau/familles/{{ f.id }}">{{ f.nom }}</a>{% else %}{{ f.nom }}{% endif %}</th>
-    {% for d in demandes %}<td>{% for lg in cases.get((f.id, d.id), []) %}<div class="text-nowrap">{% if lg.enfant %}<span class="petit">{{ lg.enfant.prenom }}</span> {% endif %}{{ pastille(lg.statut) }}</div>{% else %}<span class="doux">—</span>{% endfor %}</td>{% endfor %}
+    {% for d in demandes %}<td>{% for lg in cases.get((f.id, d.id), []) %}<div class="text-nowrap">{% if lg.qui %}<span class="petit">{{ lg.qui }}</span> {% endif %}{{ pastille(lg.statut) }}</div>{% else %}<span class="doux">—</span>{% endfor %}</td>{% endfor %}
   </tr>{% endfor %}
   </tbody></table></div></div>
 {% else %}<div class="card"><div class="card-body doux">Rien à afficher.</div></div>{% endif %}

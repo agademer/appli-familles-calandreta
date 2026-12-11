@@ -122,7 +122,8 @@ class TravailMails:
                 log.exception("Erreur dans l'envoi des mails")
 
     def _rappels(self) -> None:
-        """Une fois par jour, à partir de 7 h (heure de Paris) : rappels avant les dates limites."""
+        """Une fois par jour, à partir de 7 h (heure de Paris) : rappels avant les dates limites, et effacement des
+        fichiers de santé des années scolaires passées."""
         from datetime import datetime
         from zoneinfo import ZoneInfo
 
@@ -130,10 +131,15 @@ class TravailMails:
         jour = maintenant_paris.date()
         if maintenant_paris.hour < 7 or self._dernier_jour_rappels == jour:
             return
-        from .documents import rappels_du_jour
+        from . import fichiers
+        from .documents import effacer_sante_annees_passees, rappels_du_jour
 
         with nouvelle_session() as db:
             n = rappels_du_jour(db, jour)
             db.commit()
+            sante = effacer_sante_annees_passees(db, jour)
+            db.commit()
+        for nom in sante:
+            fichiers.supprimer("depots", nom)
         self._dernier_jour_rappels = jour
-        log.info("Rappels automatiques du %s : %s famille(s) prévenue(s)", jour, n)
+        log.info("Rappels automatiques du %s : %s famille(s) prévenue(s) ; %s fichier(s) de santé effacé(s)", jour, n, len(sante))

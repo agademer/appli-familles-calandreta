@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, Response
 from sqlalchemy import select, update
 
 from .. import informations as info
-from .. import photos
+from .. import mise_en_forme, photos
 from ..models import REPONSES, TYPES_PUBLICATION, Notification, Photo, Publication
 from ..services import Refus
 from ..web import Contexte, connecte, fichiers, formulaire, liste, page, rediriger, texte
@@ -30,6 +30,12 @@ def _publication(ctx: Contexte, pid: int) -> Publication:
     return pub
 
 
+def _texte_publication(f: dict) -> str:
+    """Le texte arrive en HTML depuis l'éditeur (format=html), ou en texte brut si le navigateur n'a pas JavaScript."""
+    brut = str(f.get("texte", ""))[:mise_en_forme.TAILLE_MAX]
+    return mise_en_forme.nettoyer(brut) if f.get("format") == "html" else mise_en_forme.depuis_texte(brut)
+
+
 def _lire_saisie(f: dict) -> info.Saisie:
     brut = texte(f, "date_evenement", 10)
     try:
@@ -40,7 +46,7 @@ def _lire_saisie(f: dict) -> info.Saisie:
     return info.Saisie(
         type=texte(f, "type", 12),
         titre=texte(f, "titre", 160),
-        texte=texte(f, "texte", 5000),
+        texte=_texte_publication(f),
         classe_id=int(dest) if dest.isdigit() else None,
         date_evenement=d,
         heure=texte(f, "heure", 20),

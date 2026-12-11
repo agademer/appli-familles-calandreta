@@ -117,3 +117,10 @@ details>summary.btn{list-style:none}
 details>summary.btn::-webkit-details-marker{display:none}
 .selecteur-espace .form-select{min-width:10rem}
 .list-group-item-action{color:var(--encre)}
+
+/* Texte mis en forme des publications et son éditeur */
+.texte-riche p{margin:0 0 .6em}
+.texte-riche p:last-child{margin-bottom:0}
+.texte-riche ul,.texte-riche ol{margin:0 0 .6em;padding-left:1.4em}
+.editeur-zone{min-height:9rem;max-height:28rem;overflow:auto;white-space:normal}
+.editeur-zone:focus{outline:2px solid var(--bs-primary);outline-offset:1px}

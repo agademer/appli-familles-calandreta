@@ -18,7 +18,7 @@
   <div class="card"><div class="list-group list-group-flush">
     {% for d, lg in docs_a_faire %}
     <a class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2" href="/documents/{{ d.id }}">
-      <div class="flex-grow-1"><span class="fw-semibold">{{ d.titre }}{% if lg.enfant %} · {{ lg.enfant.prenom }}{% endif %}</span>
+      <div class="flex-grow-1"><span class="fw-semibold">{{ d.titre }}{% if lg.qui %} · {{ lg.qui }}{% endif %}</span>
         <div class="petit {{ 'text-danger' if lg.statut != 'attente' else 'doux' }}">{% if lg.statut == "refaire" %}À refaire : {{ lg.depot.motif }}{% elif lg.statut == "retard" %}En retard depuis le {{ d.date_limite|date_fr }}{% else %}Avant le {{ d.date_limite|date_fr }}{% endif %}</div></div>
       <span class="btn btn-sm btn-primary"><i class="bi bi-upload" aria-hidden="true"></i> Déposer</span>
     </a>

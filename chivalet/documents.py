@@ -45,6 +45,11 @@ def familles_concernees(db: Session, d: Demande) -> list[Famille]:
     return list(db.scalars(select(Famille).where(Famille.id.in_(q)).order_by(Famille.nom)))
 
 
+def parents_concernes(f: Famille) -> list[Utilisateur]:
+    """Les responsables légaux qui ont un compte actif dans la famille (pour une demande « un par parent »)."""
+    return sorted((u for u in f.parents if u.actif), key=lambda u: u.nom.lower())
+
+
 def enfants_concernes(d: Demande, f: Famille) -> list[Enfant]:
     enfants = [e for e in f.enfants if not e.ancien_eleve]
     if d.destinataires == "classe":
@@ -56,20 +61,28 @@ def enfants_concernes(d: Demande, f: Famille) -> list[Enfant]:
 
 @dataclass
 class Ligne:
-    """Une case du suivi : une famille (et un enfant si la demande est par enfant)."""
+    """Une case du suivi : une famille (et un enfant, ou un parent, si la demande est par enfant ou par parent)."""
 
     famille: Famille
     enfant: Enfant | None
     depot: Depot | None
     statut: str
+    parent: Utilisateur | None = None
+
+    @property
+    def qui(self) -> str:
+        """Pour qui est cette case, dans la famille : le prénom de l'enfant, le nom du parent, ou rien."""
+        return self.enfant.prenom if self.enfant else self.parent.nom if self.parent else ""
 
     @property
     def nom(self) -> str:
+        if self.parent:
+            return f"{self.parent.nom} (famille {self.famille.nom})"
         return (f"{self.enfant.prenom} " if self.enfant else "") + self.famille.nom
 
     @property
     def cle(self) -> str:
-        return f"{self.famille.id}-{self.enfant.id if self.enfant else 0}"
+        return f"{self.famille.id}-{self.enfant.id if self.enfant else 0}-{self.parent.id if self.parent else 0}"
 
 
 def statut(d: Demande, depot: Depot | None, aujourdhui: date | None = None) -> str:
@@ -79,12 +92,17 @@ def statut(d: Demande, depot: Depot | None, aujourdhui: date | None = None) -> s
 
 
 def lignes(db: Session, d: Demande, familles: list[Famille] | None = None) -> list[Ligne]:
-    depots = {(x.famille_id, x.enfant_id): x for x in d.depots}
+    depots = {(x.famille_id, x.enfant_id, x.parent_id): x for x in d.depots}
     sortie = []
     for f in familles if familles is not None else familles_concernees(db, d):
+        if d.par_parent:
+            for p in parents_concernes(f):
+                dep = depots.get((f.id, None, p.id))
+                sortie.append(Ligne(f, None, dep, statut(d, dep), p))
+            continue
         cibles = enfants_concernes(d, f) if d.par_enfant else [None]
         for e in cibles:
-            dep = depots.get((f.id, e.id if e else None))
+            dep = depots.get((f.id, e.id if e else None, None))
             sortie.append(Ligne(f, e, dep, statut(d, dep)))
     return sortie
 
@@ -232,6 +250,7 @@ class SaisieDemande:
     validation: bool
     sante: bool
     rappel_jours: int
+    par_parent: bool = False
 
 
 def _verifier(s: SaisieDemande) -> None:
@@ -241,6 +260,10 @@ def _verifier(s: SaisieDemande) -> None:
         raise Refus("Indiquez la date limite.")
     if s.rappel_jours not in RAPPELS:
         raise Refus("Rappel inconnu.")
+    if s.par_parent and s.par_enfant:
+        raise Refus("Choisissez : un document par famille, par enfant ou par parent.")
+    if s.par_parent and s.sante:
+        raise Refus("Les données de santé se demandent par enfant (ou par famille), pas par parent.")
 
 
 def creer(db: Session, u: Utilisateur, s: SaisieDemande, modele: tuple[str, bytes] | None, prevenir: bool) -> tuple[Demande, str]:
@@ -254,8 +277,8 @@ def creer(db: Session, u: Utilisateur, s: SaisieDemande, modele: tuple[str, byte
         raise Refus("Vous ne pouvez pas demander de documents à ces destinataires.")
     d = Demande(titre=s.titre.strip()[:160], explication=s.explication.strip()[:2000], date_limite=s.date_limite,
                 destinataires=s.destinataires, classe_id=s.classe_id if s.destinataires == "classe" else None,
-                par_enfant=s.par_enfant, validation=s.validation, sante=s.sante, rappel_jours=s.rappel_jours,
-                auteur_id=u.id, auteur_nom=u.nom)
+                par_enfant=s.par_enfant, par_parent=s.par_parent, validation=s.validation, sante=s.sante,
+                rappel_jours=s.rappel_jours, auteur_id=u.id, auteur_nom=u.nom)
     if s.destinataires == "familles":
         choisies = list(db.scalars(select(Famille).where(Famille.id.in_(s.familles_ids))))
         if not choisies:
@@ -295,11 +318,11 @@ def _prevenir(db: Session, f: Famille, d: Demande, titre: str, texte: str) -> No
 
 def modifier(db: Session, u: Utilisateur, d: Demande, titre: str, explication: str, date_limite: date | None,
              rappel_jours: int, modele: tuple[str, bytes] | None, retirer_modele: bool) -> list[str]:
-    """Destinataires, « par enfant », validation et santé ne changent pas. Renvoie les fichiers à effacer."""
+    """Destinataires, « par enfant » / « par parent », validation et santé ne changent pas. Renvoie les fichiers à effacer."""
     if not peut_gerer(u, d):
         raise Refus("Vous ne pouvez pas modifier cette demande.")
     s = SaisieDemande(titre, explication, date_limite, d.destinataires, d.classe_id, [], d.par_enfant, d.validation,
-                      d.sante, rappel_jours)
+                      d.sante, rappel_jours, d.par_parent)
     _verifier(s)
     a_effacer = []
     d.titre, d.explication, d.date_limite, d.rappel_jours = titre.strip()[:160], explication.strip()[:2000], date_limite, rappel_jours
@@ -329,22 +352,22 @@ def supprimer(db: Session, u: Utilisateur, d: Demande) -> list[tuple[str, str]]:
 
 # ---------------------------------------------------------------- déposer, valider
 
-def _ligne_de(db: Session, d: Demande, famille: Famille, enfant_id: int | None) -> Ligne:
+def _ligne_de(db: Session, d: Demande, famille: Famille, enfant_id: int | None, parent_id: int | None = None) -> Ligne:
     for ligne in lignes(db, d, [famille]):
-        if (ligne.enfant.id if ligne.enfant else None) == enfant_id:
+        if (ligne.enfant.id if ligne.enfant else None) == enfant_id and (ligne.parent.id if ligne.parent else None) == parent_id:
             return ligne
-    raise Refus("Cette demande ne concerne pas cette famille (ou cet enfant).")
+    raise Refus("Cette demande ne concerne pas cette famille (ou cet enfant, ou ce parent).")
 
 
 def deposer(db: Session, u: Utilisateur, d: Demande, famille: Famille, enfant_id: int | None,
-            envois: list[tuple[str, bytes]]) -> tuple[Depot, list[str], list[str]]:
+            envois: list[tuple[str, bytes]], parent_id: int | None = None) -> tuple[Depot, list[str], list[str]]:
     """Renvoie (dépôt, fichiers créés, anciens fichiers à effacer après validation)."""
     pour_le_bureau = u.famille_id != famille.id
     if pour_le_bureau and not u.a_role("bureau"):
         raise Refus("Vous ne pouvez déposer que pour votre famille.")
     if famille not in familles_concernees(db, d):
         raise Refus("Cette demande ne concerne pas cette famille.")
-    ligne = _ligne_de(db, d, famille, enfant_id)
+    ligne = _ligne_de(db, d, famille, enfant_id, parent_id)
     if ligne.statut == "valide":
         raise Refus("Ce document est déjà validé. Pour le remplacer, demandez à la personne qui l'a validé.")
     if not envois:
@@ -365,7 +388,7 @@ def deposer(db: Session, u: Utilisateur, d: Demande, famille: Famille, enfant_id
     dep = ligne.depot
     anciens: list[str] = []
     if dep is None:
-        dep = Depot(demande_id=d.id, famille_id=famille.id, enfant_id=enfant_id, statut="recu")
+        dep = Depot(demande_id=d.id, famille_id=famille.id, enfant_id=enfant_id, parent_id=parent_id, statut="recu")
         db.add(dep)
     else:
         anciens = [f.fichier for f in dep.fichiers]
@@ -388,7 +411,7 @@ def traiter(db: Session, u: Utilisateur, dep: Depot, valider: bool, motif: str =
     if dep.statut not in ("recu", "rendu", "valide", "refaire"):
         raise Refus("Rien à valider.")
     d = dep.demande
-    nom = (f"{dep.enfant.prenom} " if dep.enfant else "") + dep.famille.nom
+    nom = (f"{dep.enfant.prenom} " if dep.enfant else f"{dep.parent.nom}, " if dep.parent else "") + dep.famille.nom
     if valider:
         dep.statut, dep.motif = "valide", ""
     else:
@@ -397,7 +420,8 @@ def traiter(db: Session, u: Utilisateur, dep: Depot, valider: bool, motif: str =
             raise Refus("Expliquez à la famille ce qu'il faut refaire.")
         dep.statut, dep.motif = "refaire", motif
         _prevenir(db, dep.famille, d, f"Document à refaire : {d.titre}",
-                  f"{u.nom} vous demande de refaire ce document" + (f" (pour {dep.enfant.prenom})" if dep.enfant else "")
+                  f"{u.nom} vous demande de refaire ce document"
+                  + (f" (pour {dep.enfant.prenom})" if dep.enfant else f" (celui de {dep.parent.nom})" if dep.parent else "")
                   + f" : {motif}\nÀ rendre avant le {d.date_limite.strftime('%d/%m/%Y')}.")
     dep.traite_par, dep.traite_le = u.nom, maintenant()
     journaliser(db, u, "document validé" if valider else "document à refaire", f"« {d.titre} » · {nom}")
@@ -419,7 +443,7 @@ def relancer(db: Session, u: Utilisateur | None, d: Demande, famille: Famille | 
             manque.setdefault(ligne.famille.id, []).append(ligne)
     for lgs in manque.values():
         f = lgs[0].famille
-        detail = ", ".join(lg.enfant.prenom for lg in lgs if lg.enfant)
+        detail = ", ".join(lg.qui for lg in lgs if lg.qui)
         quand = "était à rendre le" if d.date_limite < date.today() else "est à rendre avant le"
         titre = ("Rappel : " if automatique else "Relance : ") + d.titre
         _prevenir(db, f, d, titre, f"{d.titre}{(' (' + detail + ')') if detail else ''} {quand} "
@@ -442,6 +466,32 @@ def rappels_du_jour(db: Session, jour: date | None = None) -> int:
             continue  # déjà fait
         total += relancer(db, None, d, automatique=True)  # enregistre aussi la relance (même à 0) : pas deux fois
     return total
+
+
+def effacer_sante_annees_passees(db: Session, jour: date | None = None) -> list[str]:
+    """Fin d'année scolaire, automatique : à partir du 1er août, les FICHIERS déposés pour les demandes « données de
+    santé » des années scolaires passées sont effacés (le disque et leur trace en base).
+
+    Restent, pour l'historique : la demande (titre, dates) et l'état de chaque dépôt (« Validé », « Rendu »…), sans
+    fichier. Rien d'autre n'est effacé ici (les autres documents suivent le passage d'année, livrable 4).
+    Renvoie les noms des fichiers à effacer du disque, après l'enregistrement en base."""
+    from .models import annee_scolaire
+
+    annee = annee_scolaire(jour)
+    a_effacer: list[str] = []
+    demandes = 0
+    for d in db.scalars(select(Demande).where(Demande.sante.is_(True), Demande.annee < annee)):
+        n = 0
+        for dep in d.depots:
+            for f in list(dep.fichiers):
+                a_effacer.append(f.fichier)
+                dep.fichiers.remove(f)
+                n += 1
+        demandes += 1 if n else 0
+    if a_effacer:
+        journaliser(db, None, "santé effacée (fin d'année)",
+                    f"{len(a_effacer)} fichier(s) de {demandes} demande(s) des années avant {annee}")
+    return a_effacer
 
 
 def archiver(db: Session, u: Utilisateur, d: Demande) -> None:

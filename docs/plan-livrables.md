@@ -50,3 +50,8 @@ plutôt que repartir de zéro. **En attente de l'archive du code d'heures-asso**
   par classe), archive papier avec les arrivées depuis, tableau familles × demandes, documents dans la fiche famille et
   dans « À faire » des parents. Fiches de santé : ni ouvertes ni validées par le bureau, ouvertures enregistrées dans le
   journal, enseignant limité aux élèves de ses classes. 56 tests.
+- 11 déc. 2026 : v1.2.1, demandes d'Antoine (issue #3) avant le livrable 4 : tests de « Je suis ok/disponible »,
+  téléphone obligatoire, publications mises en forme (éditeur léger, HTML nettoyé par nh3), validation d'un enfant à la
+  fois, liens cliquables dans les notifications, documents « un par parent », effacement automatique des fichiers de
+  santé des années passées (`docs/fin-d-annee.md`). Demande 6 (niveau des anciens élèves) : proposition en attente de
+  choix. 68 tests.

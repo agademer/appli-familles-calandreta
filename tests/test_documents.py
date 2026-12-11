@@ -267,3 +267,96 @@ def test_tableau_et_retard(nav):
     claire = nav()
     claire.connexion("claire.martin@exemple.fr")
     assert "En retard" in claire.get("/parent").text  # autorisation de sortie de Lina : date passée
+
+
+def test_document_par_parent(nav):
+    """Demande 7 de l'issue #3 : un document par parent (fiche d'adhésion à l'association…)."""
+    from chivalet.models import Famille
+
+    with session_db() as db:
+        claire = db.scalar(select(Utilisateur).where(Utilisateur.email == "claire.martin@exemple.fr"))
+        pierre = Utilisateur(email="pierre.martin@exemple.fr", nom="Pierre Martin", mot_de_passe=claire.mot_de_passe,
+                             famille_id=claire.famille_id, actif=True, telephone="06 22 33 44 55")
+        db.add(pierre)
+        db.commit()
+        fid, cid, pid = claire.famille_id, claire.id, pierre.id
+    bureau = nav()
+    bureau.connexion("sofia.roux@exemple.fr")
+    bureau.post("/compte/espace", {"espace": "bureau"})
+    assert 'value="parent"' in bureau.get("/documents/nouvelle").text
+    jour = (date.today() + timedelta(days=9)).isoformat()
+    # la santé ne se demande pas par parent
+    r = envoyer(bureau, "/documents/nouvelle", {"titre": "Fiche santé parent", "date_limite": jour, "destinataires": "familles",
+                                                "familles": [str(fid)], "rappel_jours": "0", "par": "parent", "sante": "1"})
+    assert r.status_code == 400 and "par enfant" in r.text
+    r = envoyer(bureau, "/documents/nouvelle", {"titre": "Fiche d'adhésion", "date_limite": jour, "destinataires": "familles",
+                                                "familles": [str(fid)], "rappel_jours": "0", "par": "parent", "validation": "1"})
+    assert "Demande créée" in r.text
+    with session_db() as db:
+        d = db.scalar(select(Demande).where(Demande.titre == "Fiche d'adhésion"))
+        assert d.par_parent and not d.par_enfant
+        did = d.id
+    suivi = bureau.get(f"/documents/{did}").text
+    assert "Claire Martin (famille Martin)" in suivi and "Pierre Martin (famille Martin)" in suivi and "un par parent" in suivi
+    # Claire rend la sienne, puis celle de Pierre (même famille)
+    c = nav()
+    c.connexion("claire.martin@exemple.fr")
+    page = c.get(f"/documents/{did}").text
+    assert "Claire Martin" in page and "Pierre Martin" in page
+    envoyer(c, f"/documents/{did}/deposer", {"parent": str(cid)}, [("adhesion.pdf", pdf())])
+    envoyer(c, f"/documents/{did}/deposer", {"parent": str(pid)}, [("adhesion-pierre.pdf", pdf())])
+    with session_db() as db:
+        deps = {x.parent_id: x for x in db.scalars(select(Depot).where(Depot.demande_id == did))}
+        assert set(deps) == {cid, pid} and all(x.statut == "recu" and x.enfant_id is None for x in deps.values())
+        dep_pierre = deps[pid].id
+    # un parent d'une autre famille ne peut pas déposer pour Pierre
+    a = nav()
+    a.connexion("ana.garcia@exemple.fr")
+    r = envoyer(a, f"/documents/{did}/deposer", {"parent": str(pid)}, [("x.pdf", pdf())])
+    assert r.status_code in (400, 403, 404)
+    # à refaire : le message dit pour qui
+    envoyer(bureau, f"/documents/depot/{dep_pierre}/traiter", {"action": "refaire", "motif": "Pas signée"})
+    with session_db() as db:
+        n = db.scalar(select(Notification).where(Notification.titre == "Document à refaire : Fiche d'adhésion"))
+        assert "(celui de Pierre Martin)" in n.texte
+        assert db.get(Famille, fid) is not None
+    # tableau familles × demandes : une pastille par parent
+    tableau = bureau.get("/documents-tableau").text
+    assert "Pierre Martin" in tableau
+
+
+def test_fichiers_de_sante_effaces_en_fin_d_annee(nav):
+    """Demande 8 de l'issue #3 : à partir du 1er août, les fichiers des demandes « santé » des années passées sont
+    effacés automatiquement (disque et base) ; la demande et l'état des dépôts restent ; les autres documents aussi."""
+    from chivalet import documents as doc
+    from chivalet import fichiers
+    from chivalet.models import annee_scolaire
+
+    with session_db() as db:
+        sante = db.get(Demande, 2)
+        assert sante.sante and sante.depots and sante.depots[0].fichiers
+        annee = sante.annee
+        debut = int(annee[:4])
+        noms = [f.fichier for dep in sante.depots for f in dep.fichiers]
+        assert all(fichiers.chemin("depots", n).exists() for n in noms)
+        autres = [f.fichier for dep in db.get(Demande, 1).depots for f in dep.fichiers]
+        # le 31 juillet : rien
+        assert doc.effacer_sante_annees_passees(db, date(debut + 1, 7, 31)) == []
+        assert annee_scolaire(date(debut + 1, 8, 1)) != annee
+        # le 1er août : les fichiers de santé de l'année finie
+        a_effacer = doc.effacer_sante_annees_passees(db, date(debut + 1, 8, 1))
+        db.commit()
+        assert sorted(a_effacer) == sorted(noms)
+    for n in a_effacer:
+        fichiers.supprimer("depots", n)
+    with session_db() as db:
+        sante = db.get(Demande, 2)
+        assert sante.depots and all(not dep.fichiers for dep in sante.depots)  # l'état reste, plus de fichier
+        assert not db.scalars(select(FichierDepot).where(FichierDepot.fichier.in_(noms))).all()
+        assert all(f.fichier in autres for dep in db.get(Demande, 1).depots for f in dep.fichiers)
+        j = db.scalar(select(Journal).where(Journal.action == "santé effacée (fin d'année)"))
+        assert j is not None and j.qui == "Appli"
+        # une seconde fois : plus rien à faire
+        assert doc.effacer_sante_annees_passees(db, date(debut + 1, 8, 2)) == []
+    assert not any(fichiers.chemin("depots", n).exists() for n in noms)
+    assert all(fichiers.chemin("depots", n).exists() for n in autres)

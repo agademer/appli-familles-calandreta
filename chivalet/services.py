@@ -48,6 +48,17 @@ class Refus(Exception):
     """Action refusée ; le message est montré tel quel à la personne."""
 
 
+def verifier_telephone(telephone: str) -> str:
+    """Numéro obligatoire et vraisemblable (9 à 15 chiffres, + et séparateurs permis) ; renvoie le numéro nettoyé.
+
+    Le téléphone est le moyen sûr de joindre une famille quand il y a un souci : il est demandé à l'inscription."""
+    tel = " ".join(telephone.split())[:30]
+    chiffres = sum(c.isdigit() for c in tel)
+    if not tel or any(c not in "0123456789 +.-()" for c in tel) or not 9 <= chiffres <= 15:
+        raise Refus("Indiquez un numéro de téléphone valide : il sert à vous joindre en cas de souci.")
+    return tel
+
+
 def journaliser(db: Session, qui: Utilisateur | None, action: str, detail: str = "") -> None:
     db.add(Journal(utilisateur_id=qui.id if qui else None, qui=qui.nom if qui else "Appli", action=action, detail=detail[:2000]))
 
@@ -241,7 +252,7 @@ def inscrire(
     inv: Invitation,
     nom: str,
     mot_de_passe: str,
-    telephone: str = "",
+    telephone: str,
     nom_famille: str = "",
     enfants: list[EnfantDeclare] | None = None,
 ) -> tuple[Utilisateur, str]:
@@ -252,6 +263,7 @@ def inscrire(
     pb = probleme_mot_de_passe(mot_de_passe, inv.email, nom)
     if pb:
         raise Refus(pb)
+    telephone = verifier_telephone(telephone)
     if db.scalar(select(Utilisateur).where(Utilisateur.email == inv.email)):
         raise Refus("Un compte existe déjà avec ce mail. Connectez-vous.")
     enfants = enfants or []
@@ -262,7 +274,7 @@ def inscrire(
         raise Refus("Indiquez le nom de la famille.")
 
     u = Utilisateur(email=inv.email, nom=nom, mot_de_passe=hacher_mot_de_passe(mot_de_passe),
-                    telephone=telephone.strip()[:30], notifications="mail")
+                    telephone=telephone, notifications="mail")
     attente = ""
     famille: Famille | None = None
     if inv.type == "famille":

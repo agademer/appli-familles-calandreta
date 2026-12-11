@@ -98,7 +98,7 @@
       {% for d, ls in docs %}
       <div class="d-flex flex-wrap gap-2 align-items-center py-1 border-bottom">
         <a class="flex-grow-1" href="/documents/{{ d.id }}#f{{ famille.id }}">{{ d.titre }}</a>
-        {% for lg in ls %}<span>{% if lg.enfant %}<span class="petit">{{ lg.enfant.prenom }}</span> {% endif %}{{ pastille(lg.statut) }}</span>{% endfor %}
+        {% for lg in ls %}<span>{% if lg.qui %}<span class="petit">{{ lg.qui }}</span> {% endif %}{{ pastille(lg.statut) }}</span>{% endfor %}
       </div>
       {% else %}<p class="doux mb-0">Aucun document demandé à cette famille.</p>{% endfor %}
     </div></div>

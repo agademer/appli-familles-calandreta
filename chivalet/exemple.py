@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 
 from .db import nouvelle_session
+from .mise_en_forme import depuis_texte
 from .models import Classe, EnseignantClasse, Enfant, Famille, Publication, Reponse, RoleUtilisateur, Utilisateur
 from .securite import hacher_mot_de_passe
 
@@ -67,18 +68,18 @@ def remplir() -> None:
         sofia = db.query(Utilisateur).filter_by(email="sofia.roux@exemple.fr").one()
         j = date.today()
         ag = Publication(type="evenement", titre="Assemblée générale de l'association", reponse="participe",
-                         texte="Au programme : bilan de l'année, budget et soirée de soutien.\nUn goûter est prévu pour les enfants.",
+                         texte=depuis_texte("Au programme : bilan de l'année, budget et soirée de soutien.\nUn goûter est prévu pour les enfants."),
                          date_evenement=j + timedelta(days=12), heure="18 h 30", lieu="Salle de motricité",
                          auteur_id=sofia.id, auteur_nom="Sofia Roux (bureau)")
         db.add(ag)
         db.add(Publication(type="annonce", titre="École fermée le lundi 1er décembre", reponse="lu",
-                           texte="Journée pédagogique : pas de classe ni de cantine. Reprise mardi matin.",
+                           texte=depuis_texte("Journée pédagogique : pas de classe ni de cantine. Reprise mardi matin."),
                            auteur_id=sofia.id, auteur_nom="Sofia Roux (bureau)"))
         db.add(Publication(type="classe", titre="Atelier castanhas", classe_id=classes["GS-CP"].id,
-                           texte="Cette semaine, nous avons fait griller des châtaignes et appris la chanson de la castanhada.",
+                           texte=depuis_texte("Cette semaine, nous avons fait griller des châtaignes et appris la chanson de la castanhada."),
                            auteur_id=joan.id, auteur_nom="Joan Vidal"))
         db.add(Publication(type="evenement", titre="Sortie au Pont du Gard", classe_id=classes["GS-CP"].id, reponse="participe",
-                           texte="Prévoir un pique-nique et de bonnes chaussures.", date_evenement=j + timedelta(days=20),
+                           texte=depuis_texte("Prévoir un pique-nique et de bonnes chaussures."), date_evenement=j + timedelta(days=20),
                            heure="8 h 30 - 17 h", auteur_id=joan.id, auteur_nom="Joan Vidal"))
         db.flush()
         db.add(Reponse(publication_id=ag.id, famille_id=roux.id, auteur_id=sofia.id))

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "appli-chivalet"
-version = "1.2.0"
+version = "1.2.1"
 description = "L'appli des familles de la Calandreta Dau Chivalet"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,6 +20,7 @@ dependencies = [
     "pillow>=10.4",
     "pypdf>=5.0",
     "fpdf2>=2.8",
+    "nh3>=0.2.17",
 ]
 
 [project.optional-dependencies]

@@ -11,7 +11,7 @@
     {% if p.date_evenement %}
     <div class="date-evt mb-2"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ p.date_evenement|date_long }}{% if p.heure %} · {{ p.heure }}{% endif %}{% if p.lieu %} · {{ p.lieu }}{% endif %}</div>
     {% endif %}
-    {% if p.texte %}<div class="texte-pub">{% if complet %}{{ p.texte }}{% else %}{{ p.texte|truncate(280) }}{% endif %}</div>{% endif %}
+    {% if p.texte %}{% if complet %}<div class="texte-riche">{{ p.texte|html_sur }}</div>{% else %}<div class="texte-pub">{{ p.texte|texte_brut|truncate(280) }}</div>{% endif %}{% endif %}
     {% if p.photos %}
     <div class="pub-photos mt-2">
       {% for ph in (p.photos if complet else p.photos[:4]) %}

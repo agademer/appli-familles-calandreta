@@ -25,8 +25,10 @@
         <input class="form-control" id="nom" name="nom" required maxlength="120" autocomplete="name" value="{{ val('nom') or inv.nom }}">
       </div>
       <div class="mb-3">
-        <label class="form-label" for="tel">Téléphone <span class="doux">(facultatif)</span></label>
-        <input class="form-control" id="tel" name="telephone" type="tel" maxlength="30" autocomplete="tel" value="{{ val('telephone') }}">
+        <label class="form-label" for="tel">Téléphone</label>
+        <input class="form-control" id="tel" name="telephone" type="tel" maxlength="30" autocomplete="tel" required
+               pattern="[0-9 +.()\-]{9,30}" aria-describedby="tel-aide" value="{{ val('telephone') }}">
+        <div class="form-text" id="tel-aide">Pour vous joindre en cas de souci. Il n'est visible que de l'équipe et du bureau.</div>
       </div>
       {% if inv.type == "famille" %}
       <div class="mb-3">
