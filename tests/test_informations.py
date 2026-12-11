@@ -209,6 +209,54 @@ def test_compte_en_attente_ne_voit_rien(nav):
     b.post("/bureau/familles/1/inviter", {"email": "attente@exemple.fr"})
     lien = dernier_lien("/invitation/")
     x = nav()
-    x.post(lien, {"nom": "En Attente", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1"})
+    x.post(lien, {"nom": "En Attente", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1", "telephone": "06 12 34 56 78"})
     assert x.get("/nouvelles").status_code == 403
     assert x.get("/nouvelles/1").status_code == 403
+
+
+def test_reponse_ok_disponible(nav):
+    """Demande 1 de l'issue #3 : l'option « Je suis ok/disponible » ajoutée par Antoine (commit 3c48251)."""
+    from chivalet.models import REPONSES
+
+    assert REPONSES["dispo"] == "« Je suis ok/disponible »"
+    karim = nav()
+    karim.connexion("karim.benali@exemple.fr")
+    assert "Je suis ok/disponible" in karim.get("/nouvelles-publier").text  # proposée dans le formulaire
+    publier(karim, {"type": "annonce", "titre": "Qui peut tenir la buvette samedi ?", "texte": "Deux personnes suffisent.",
+                    "destinataires": "ecole", "reponse": "dispo"})
+    with session_db() as db:
+        pub = db.scalar(select(Publication).where(Publication.titre == "Qui peut tenir la buvette samedi ?"))
+        assert pub.reponse == "dispo"
+        pid = pub.id
+    claire = nav()
+    claire.connexion("claire.martin@exemple.fr")
+    # dans « À faire » de l'accueil, avec le bon libellé
+    accueil = claire.get("/parent").text
+    assert "Merci de confirmer si vous êtes ok/disponible" in accueil and "Je suis ok/disponible" in accueil
+    claire.post(f"/nouvelles/{pid}/repondre", {"reponse": "oui"})
+    page = claire.get(f"/nouvelles/{pid}").text
+    assert "Ok/Disponible" in page and "Annuler" in page
+    assert "Merci de confirmer si vous êtes ok/disponible" not in claire.get("/parent").text
+    # l'auteur voit qui est disponible, avec le bon titre de colonne
+    bilan = karim.get(f"/nouvelles/{pid}").text
+    assert "Sont Ok/Disponibles" in bilan and "Martin" in bilan
+    # on peut annuler sa disponibilité, comme « Je participe »
+    claire.post(f"/nouvelles/{pid}/repondre", {"reponse": "non"})
+    with session_db() as db:
+        assert db.get(Reponse, (pid, 1)) is None
+    assert "Je suis ok/disponible" in claire.get(f"/nouvelles/{pid}").text
+
+
+def test_reponses_existantes_inchangees(nav):
+    """Régression : « J'ai lu » n'a pas de bouton « Annuler » ; « Je participe » garde ses libellés."""
+    claire = nav()
+    claire.connexion("claire.martin@exemple.fr")
+    claire.post("/nouvelles/2/repondre", {"reponse": "oui"})
+    page = claire.get("/nouvelles/2").text
+    assert "Lu" in page and "Annuler" not in page and "Ok/Disponible" not in page
+    claire.post("/nouvelles/1/repondre", {"reponse": "oui"})
+    page = claire.get("/nouvelles/1").text
+    assert "Vous participez" in page and "Ok/Disponible" not in page
+    karim = nav()
+    karim.connexion("karim.benali@exemple.fr")
+    assert "Participent" in karim.get("/nouvelles/1").text

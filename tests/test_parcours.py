@@ -113,11 +113,11 @@ def test_invitation_famille_inscription_et_validation(nav):
     page = p.get(lien).text
     assert "paul.nouveau@exemple.fr" in page and "Vos enfants" in page
     # erreurs : mot de passe court, pas d'enfant
-    r = p.post(lien, {"nom": "Paul Nouveau", "mot_de_passe": "court", "mot_de_passe2": "court", "rgpd": "1",
+    r = p.post(lien, {"nom": "Paul Nouveau", "mot_de_passe": "court", "mot_de_passe2": "court", "rgpd": "1", "telephone": "06 12 34 56 78",
                       "nom_famille": "Nouveau"})
     assert r.status_code == 400 and "10 caractères" in r.text
     r = p.post(lien, {"nom": "Paul Nouveau", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide",
-                      "rgpd": "1", "nom_famille": "Nouveau", "enfant_prenom[]": ["Lou", "Max"],
+                      "rgpd": "1", "telephone": "06 12 34 56 78", "nom_famille": "Nouveau", "enfant_prenom[]": ["Lou", "Max"],
                       "enfant_niveau[]": ["CP", "PS"], "enfant_naissance[]": ["2020-05-01", ""]})
     assert "Bienvenue" in r.text and "Bonjorn Paul" in r.text
     # l'invitation ne resert pas
@@ -181,7 +181,7 @@ def test_parent_invite_l_autre_parent(nav):
     t = nav()
     page = t.get(lien).text
     assert "Vos enfants" not in page  # la famille a déjà ses enfants
-    r = t.post(lien, {"nom": "Thomas Martin", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1"})
+    r = t.post(lien, {"nom": "Thomas Martin", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1", "telephone": "06 12 34 56 78"})
     assert "Bonjorn Thomas" in r.text and "Lina" in r.text
 
 
@@ -212,7 +212,7 @@ def test_bureau_invite_dans_une_famille_inscrite_attend_l_accord(nav):
     b.post("/bureau/familles/1/inviter", {"email": "intrus@exemple.fr", "nom": "Inconnu"})
     lien = dernier_lien("/invitation/")
     intrus = nav()
-    r = intrus.post(lien, {"nom": "Inconnu Total", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1"})
+    r = intrus.post(lien, {"nom": "Inconnu Total", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1", "telephone": "06 12 34 56 78"})
     assert "doit maintenant accepter" in r.text and "en attente" in r.text
     assert intrus.get("/parent").status_code == 403
     # Claire refuse
@@ -234,7 +234,7 @@ def test_accord_du_parent_ouvre_la_famille(nav):
     b.post("/bureau/familles/1/inviter", {"email": "papa@exemple.fr"})
     lien = dernier_lien("/invitation/")
     papa = nav()
-    papa.post(lien, {"nom": "Papa Martin", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1"})
+    papa.post(lien, {"nom": "Papa Martin", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1", "telephone": "06 12 34 56 78"})
     u = utilisateur("papa@exemple.fr")
     # un autre parent (d'une autre famille) ne peut pas accepter à la place
     ana = nav()
@@ -258,7 +258,7 @@ def test_enseignant_invite_puis_valide_par_la_direction(nav):
     assert "Invitation envoyée" in r.text
     lien = dernier_lien("/invitation/")
     e = nav()
-    r = e.post(lien, {"nom": "Nouvel Enseignant", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1"})
+    r = e.post(lien, {"nom": "Nouvel Enseignant", "mot_de_passe": "une phrase solide", "mot_de_passe2": "une phrase solide", "rgpd": "1", "telephone": "06 12 34 56 78"})
     assert "La direction doit" in r.text
     assert e.get("/enseignant").status_code == 403
     u = utilisateur("nouvel.ens@exemple.fr")
@@ -417,3 +417,50 @@ def test_enseignant_et_parent_hors_de_l_equipe(nav):
         assert n.get("/equipe").status_code == 403
         assert n.get("/equipe/comptes/1").status_code == 403
         assert n.post("/equipe/comptes/1/roles", {"roles": "bureau"}).status_code == 403
+
+
+def test_telephone_obligatoire_a_l_inscription(nav):
+    """Demande 2 de l'issue #3 : téléphone obligatoire, vérifié côté formulaire (required, pattern) et côté serveur."""
+    from chivalet.services import Refus, verifier_telephone
+
+    assert verifier_telephone(" 06 12  34 56 78 ") == "06 12 34 56 78"
+    assert verifier_telephone("+33 6 12 34 56 78") == "+33 6 12 34 56 78"
+    for mauvais in ("", "0612", "pas de numéro", "06 12 34 56 78 90 12 34 56"):
+        try:
+            verifier_telephone(mauvais)
+        except Refus:
+            continue
+        raise AssertionError(mauvais)
+
+    b = nav()
+    b.connexion("sofia.roux@exemple.fr")
+    b.post("/bureau/invitations", {"liste": "sans.tel@exemple.fr"})
+    lien = dernier_lien("/invitation/")
+    p = nav()
+    formulaire = p.get(lien).text
+    assert 'name="telephone"' in formulaire and "required" in formulaire.split('name="telephone"')[1][:200]
+    champs = {"nom": "Sans Tel", "nom_famille": "Tel", "enfant_prenom[]": "Lou", "enfant_niveau[]": "CP",
+              "enfant_naissance[]": "2019-05-01", "mot_de_passe": "une phrase solide",
+              "mot_de_passe2": "une phrase solide", "rgpd": "1"}
+    r = p.post(lien, champs)
+    assert r.status_code == 400 and "numéro de téléphone valide" in r.text
+    r = p.post(lien, {**champs, "telephone": "06 98 76 54 32"})
+    assert "Bienvenue" in r.text
+    assert utilisateur("sans.tel@exemple.fr").telephone == "06 98 76 54 32"
+    # et on ne peut pas l'effacer ensuite depuis « Mon compte »
+    r = p.post("/compte", {"telephone": "", "notifications": "mail"})
+    assert "numéro de téléphone valide" in r.text
+    assert utilisateur("sans.tel@exemple.fr").telephone == "06 98 76 54 32"
+
+
+def test_compte_existant_sans_telephone_est_invite_a_l_ajouter(nav):
+    """Données existantes : un compte créé avant la règle voit un rappel tant que le numéro manque."""
+    with session_db() as db:
+        u = db.scalar(select(Utilisateur).where(Utilisateur.email == "claire.martin@exemple.fr"))
+        u.telephone = ""
+        db.commit()
+    c = nav()
+    c.connexion("claire.martin@exemple.fr")
+    assert "Il manque votre numéro de téléphone" in c.get("/parent").text
+    c.post("/compte", {"telephone": "06 11 22 33 44", "notifications": "mail"})
+    assert "Il manque votre numéro de téléphone" not in c.get("/parent").text

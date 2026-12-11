@@ -82,6 +82,12 @@
 {% endif %}
 <main class="container contenu">
   {% include "partials/message.html" %}
+  {% if moi and moi.actif and not moi.telephone and request.url.path != "/compte" %}
+  <div class="alert alert-info alerte-perso d-flex flex-wrap gap-2 align-items-center" role="status">
+    <span class="flex-grow-1">Il manque votre numéro de téléphone : il sert à vous joindre en cas de souci.</span>
+    <a class="btn btn-sm btn-primary" href="/compte">L'ajouter</a>
+  </div>
+  {% endif %}
   {% block contenu %}{% endblock %}
 </main>
 <footer class="pied">Calandreta Dau Chivalet · <a href="/confidentialite">Vos données</a> · version {{ version }}</footer>
