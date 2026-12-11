@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/statut.html" import pastille %}
+{% block titre %}{{ d.titre }}{% endblock %}
+{% block contenu %}
+<p class="mb-2"><a href="/documents">← Documents</a></p>
+<h1 class="mb-1">{{ d.titre }}</h1>
+<p class="doux">À rendre avant le <strong>{{ d.date_limite|date_long }}</strong> · demandé par {{ d.auteur_nom }}</p>
+{% if d.explication %}<div class="card mb-3"><div class="card-body texte-pub">{{ d.explication }}</div></div>{% endif %}
+{% if d.modele_fichier %}<p><a class="btn btn-outline-primary btn-sm" href="/documents/{{ d.id }}/modele"><i class="bi bi-download" aria-hidden="true"></i> Télécharger le document à remplir ({{ d.modele_nom }})</a></p>{% endif %}
+{% if d.sante %}<div class="alert alert-info alerte-perso petit"><i class="bi bi-lock" aria-hidden="true"></i> Données de santé : seuls l'enseignant de la classe et la direction peuvent lire ce document (pas le bureau). Il sera supprimé à la fin de l'année scolaire.</div>{% endif %}
+{% for lg in lignes %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+    <h2 class="h3 mb-0 flex-grow-1">{{ lg.qui or "Pour la famille" }}</h2>{{ pastille(lg.statut) }}
+  </div>
+  {% if lg.statut == "refaire" %}<div class="alert alert-danger alerte-perso py-2 petit mb-2"><strong>À refaire :</strong> {{ lg.depot.motif }}</div>{% endif %}
+  {% if lg.depot %}
+  <div class="petit doux mb-2">Envoyé le {{ lg.depot.depose_le|date_heure_fr }} par {{ lg.depot.depose_par }}
+    {% if lg.depot.traite_le %} · {{ "validé" if lg.statut == "valide" else "vu" }} par {{ lg.depot.traite_par }}{% endif %}</div>
+  <div class="mb-2">{% for f in lg.depot.fichiers %}<a class="btn btn-sm btn-outline-secondary me-1 mb-1" href="/documents/fichier/{{ f.id }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark{{ '-pdf' if f.type == 'application/pdf' else '-image' }}" aria-hidden="true"></i> {{ f.nom }}</a>{% endfor %}</div>
+  {% endif %}
+  {% if lg.statut != "valide" %}
+  <form method="post" action="/documents/{{ d.id }}/deposer" enctype="multipart/form-data" class="mt-2">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if lg.enfant %}<input type="hidden" name="enfant" value="{{ lg.enfant.id }}">{% endif %}{% if lg.parent %}<input type="hidden" name="parent" value="{{ lg.parent.id }}">{% endif %}
+    <label class="form-label petit" for="fichiers-{{ lg.cle }}">{{ "Remplacer par un autre envoi" if lg.depot else "Envoyer le document" }} (PDF ou photo, {{ FICHIERS_MAX }} fichiers au plus, par ex. recto et verso)</label>
+    <div class="d-flex flex-wrap gap-2">
+      <input class="form-control" type="file" id="fichiers-{{ lg.cle }}" name="fichiers" accept="application/pdf,image/jpeg,image/png,image/webp" multiple required>
+      <button class="btn btn-primary" type="submit">Envoyer</button>
+    </div>
+  </form>
+  {% endif %}
+</div></div>
+{% endfor %}
+{% endblock %}

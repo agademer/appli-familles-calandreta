@@ -9,7 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
 from .. import services
-from ..models import NIVEAUX, Classe, Enfant, Famille, Invitation, Mail, Utilisateur, maintenant
+from ..models import NIVEAUX, Classe, Demande, Depot, Enfant, Famille, Invitation, Mail, Utilisateur, maintenant
 from ..securite import normaliser_email
 from ..services import Refus
 from ..web import Contexte, entier, exige, formulaire, liste, page, rediriger, texte
@@ -47,6 +47,7 @@ def tableau(request: Request, ctx: Contexte = Depends(bureau)) -> Response:
                                                           Invitation.expire_le > maintenant())),
         "enseignants": len(services.demandes_enseignant(db)),
         "mails_echec": compte(select(Mail.id).where(Mail.statut == "echec")),
+        "a_verifier": compte(select(Depot.id).join(Demande).where(Depot.statut == "recu", Demande.sante.is_(False))),
     }
     return page(request, ctx, "bureau/tableau.html", chiffres=chiffres, retards=services.accueils_en_retard(db),
                 classes=_classes(ctx))
@@ -103,8 +104,12 @@ def fiche_famille(fid: int, request: Request, ctx: Contexte = Depends(bureau)) -
         Invitation.famille_id == f.id, Invitation.utilisee_le.is_(None), Invitation.annulee.is_(False),
         Invitation.expire_le > maintenant())).all()
     doublons = {e.id: services.doublons_possibles(db, e) for e in f.enfants}
+    from .. import documents as doc
+    from ..models import annee_scolaire
+
+    docs = [(d, doc.lignes(db, d, [f])) for d in doc.demandes_de_la_famille(db, f, annee_scolaire())]
     return page(request, ctx, "bureau/famille.html", famille=f, attente=attente, invitations=invitations,
-                doublons=doublons, classes=_classes(ctx))
+                doublons=doublons, classes=_classes(ctx), docs=docs)
 
 
 @routeur.post("/familles/{fid}")
@@ -253,10 +258,13 @@ async def valider_inscriptions(request: Request, ctx: Contexte = Depends(bureau)
     f = await formulaire(request, ctx)
     db = ctx.db
     classes = {c.id: c for c in _classes(ctx)}
+    seul = texte(f, "seul", 12)  # bouton « Valider » d'une ligne : seulement cet enfant
     n = 0
     familles: dict[int, list[str]] = {}
     for cle, val in f.items():
         if not cle.startswith("classe_") or not isinstance(val, str) or not val.isdigit():
+            continue
+        if seul and cle != f"classe_{seul}":
             continue
         e = db.get(Enfant, int(cle[7:]) if cle[7:].isdigit() else 0)
         c = classes.get(int(val))
@@ -272,7 +280,8 @@ async def valider_inscriptions(request: Request, ctx: Contexte = Depends(bureau)
     if n:
         services.journaliser(db, ctx.utilisateur, "inscriptions validées", f"{n} enfant(s)")
     db.commit()
-    return rediriger("/bureau/inscriptions", f"{n} enfant(s) placé(s) dans une classe." if n else "Aucune classe choisie.",
+    return rediriger("/bureau/inscriptions", f"{n} enfant(s) placé(s) dans une classe." if n else
+                     "Choisissez d'abord une classe." if seul else "Aucune classe choisie.",
                      "succes" if n else "info")
 
 

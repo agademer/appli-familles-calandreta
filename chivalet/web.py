@@ -5,6 +5,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -15,10 +16,11 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import __version__
+from . import __version__, mise_en_forme
 from .config import reglages
 from .db import get_db
 from .models import NIVEAUX, NOMS_ROLES, SessionConnexion, Utilisateur, maintenant
@@ -74,11 +76,34 @@ def mois_annee(d: date) -> str:
     return f"{MOIS_LONGS[d.month - 1]} {d.year}"
 
 
+_URL = re.compile(r"https?://[^\s<>\"']+")
+
+
+def liens(texte: str) -> Markup:
+    """Texte brut → HTML où les adresses web deviennent des liens cliquables, ouverts dans un nouvel onglet.
+
+    Le texte est d'abord échappé : rien d'autre que ces liens ne peut devenir du HTML."""
+    sur = str(escape(texte or ""))
+
+    def lien(m: re.Match[str]) -> str:
+        url = m.group(0)
+        fin = ""
+        while url and url[-1] in ".,;:!?)»":  # ponctuation qui suit l'adresse, pas dans l'adresse
+            fin, url = url[-1] + fin, url[:-1]
+        return f'<a href="{url}" target="_blank" rel="noopener noreferrer">{url}</a>{fin}'
+
+    return Markup(_URL.sub(lien, sur))
+
+
+gabarits.env.filters["liens"] = liens
+gabarits.env.filters["html_sur"] = mise_en_forme.html_sur
+gabarits.env.filters["texte_brut"] = mise_en_forme.texte_brut
 gabarits.env.filters["date_fr"] = date_fr
 gabarits.env.filters["date_long"] = date_long
 gabarits.env.filters["mois_annee"] = mois_annee
 gabarits.env.filters["date_heure_fr"] = date_heure_fr
 gabarits.env.globals["NIVEAUX"] = NIVEAUX
+gabarits.env.globals["STATUTS"] = __import__("chivalet.models", fromlist=["STATUTS"]).STATUTS
 gabarits.env.globals["NOMS_ROLES"] = NOMS_ROLES
 gabarits.env.globals["version"] = __version__
 

@@ -10,7 +10,7 @@ from datetime import date
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from . import photos
+from . import mise_en_forme, photos
 from .models import (
     REPONSES,
     TYPES_PUBLICATION,
@@ -147,7 +147,7 @@ def publier(db: Session, auteur: Utilisateur, s: Saisie, fichiers: list[tuple[st
     if s.classe_id not in permises:
         raise Refus("Vous ne pouvez pas publier pour ces destinataires.")
     fonction = " (bureau)" if auteur.a_role("bureau") and not s.classe_id else ""
-    pub = Publication(type=s.type, titre=s.titre.strip()[:160], texte=s.texte.strip()[:5000], classe_id=s.classe_id,
+    pub = Publication(type=s.type, titre=s.titre.strip()[:160], texte=s.texte.strip()[:mise_en_forme.TAILLE_MAX], classe_id=s.classe_id,
                       date_evenement=s.date_evenement if s.type == "evenement" else None,
                       heure=s.heure[:20] if s.type == "evenement" else "", lieu=s.lieu[:120] if s.type == "evenement" else "",
                       reponse=s.reponse, auteur_id=auteur.id, auteur_nom=auteur.nom + fonction)
@@ -164,7 +164,8 @@ def publier(db: Session, auteur: Utilisateur, s: Saisie, fichiers: list[tuple[st
 def prevenir_familles(db: Session, pub: Publication, auteur: Utilisateur) -> int:
     debut = {"annonce": "Nouvelle annonce", "evenement": "Nouvel événement", "classe": "Des nouvelles de la classe"}[pub.type]
     titre = f"{debut} : {pub.titre}"
-    texte_ = pub.texte[:600] + ("…" if len(pub.texte) > 600 else "")
+    brut = mise_en_forme.texte_brut(pub.texte)
+    texte_ = brut[:600] + ("…" if len(brut) > 600 else "")
     if pub.date_evenement:
         texte_ = f"Le {pub.date_evenement.strftime('%d/%m/%Y')}{(' à ' + pub.heure) if pub.heure else ''}" \
                  f"{(' · ' + pub.lieu) if pub.lieu else ''}\n\n" + texte_
@@ -187,7 +188,7 @@ def modifier(db: Session, u: Utilisateur, pub: Publication, s: Saisie, fichiers:
         raise Refus("Vous ne pouvez pas modifier cette publication.")
     s.type, s.classe_id = pub.type, pub.classe_id
     verifier_saisie(s)
-    pub.titre, pub.texte = s.titre.strip()[:160], s.texte.strip()[:5000]
+    pub.titre, pub.texte = s.titre.strip()[:160], s.texte.strip()[:mise_en_forme.TAILLE_MAX]
     if pub.type == "evenement":
         pub.date_evenement, pub.heure, pub.lieu = s.date_evenement, s.heure[:20], s.lieu[:120]
     if s.reponse != pub.reponse:

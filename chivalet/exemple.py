@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 
 from .db import nouvelle_session
+from .mise_en_forme import depuis_texte
 from .models import Classe, EnseignantClasse, Enfant, Famille, Publication, Reponse, RoleUtilisateur, Utilisateur
 from .securite import hacher_mot_de_passe
 
@@ -67,22 +68,83 @@ def remplir() -> None:
         sofia = db.query(Utilisateur).filter_by(email="sofia.roux@exemple.fr").one()
         j = date.today()
         ag = Publication(type="evenement", titre="Assemblée générale de l'association", reponse="participe",
-                         texte="Au programme : bilan de l'année, budget et soirée de soutien.\nUn goûter est prévu pour les enfants.",
+                         texte=depuis_texte("Au programme : bilan de l'année, budget et soirée de soutien.\nUn goûter est prévu pour les enfants."),
                          date_evenement=j + timedelta(days=12), heure="18 h 30", lieu="Salle de motricité",
                          auteur_id=sofia.id, auteur_nom="Sofia Roux (bureau)")
         db.add(ag)
         db.add(Publication(type="annonce", titre="École fermée le lundi 1er décembre", reponse="lu",
-                           texte="Journée pédagogique : pas de classe ni de cantine. Reprise mardi matin.",
+                           texte=depuis_texte("Journée pédagogique : pas de classe ni de cantine. Reprise mardi matin."),
                            auteur_id=sofia.id, auteur_nom="Sofia Roux (bureau)"))
         db.add(Publication(type="classe", titre="Atelier castanhas", classe_id=classes["GS-CP"].id,
-                           texte="Cette semaine, nous avons fait griller des châtaignes et appris la chanson de la castanhada.",
+                           texte=depuis_texte("Cette semaine, nous avons fait griller des châtaignes et appris la chanson de la castanhada."),
                            auteur_id=joan.id, auteur_nom="Joan Vidal"))
         db.add(Publication(type="evenement", titre="Sortie au Pont du Gard", classe_id=classes["GS-CP"].id, reponse="participe",
-                           texte="Prévoir un pique-nique et de bonnes chaussures.", date_evenement=j + timedelta(days=20),
+                           texte=depuis_texte("Prévoir un pique-nique et de bonnes chaussures."), date_evenement=j + timedelta(days=20),
                            heure="8 h 30 - 17 h", auteur_id=joan.id, auteur_nom="Joan Vidal"))
         db.flush()
         db.add(Reponse(publication_id=ag.id, famille_id=roux.id, auteur_id=sofia.id))
+        db.flush()
+        _documents(db, j, sofia, joan, classes, martin, roux, benali, garcia)
         db.commit()
     print(f"Données d'exemple créées. Mot de passe de tous les comptes : {MOT_DE_PASSE}")
     print("  claire.martin@exemple.fr (parent) · sofia.roux@exemple.fr (parent et bureau) · mirelha@exemple.fr (direction)")
     print("  joan@exemple.fr (enseignant GS-CP) · karim.benali@exemple.fr (parent et bureau)")
+
+
+def _faux_pdf(titre: str) -> bytes:
+    from fpdf import FPDF
+
+    p = FPDF()
+    p.add_page()
+    p.set_font("Helvetica", "B", 16)
+    p.cell(0, 12, "Document d'exemple (faux)", new_x="LMARGIN", new_y="NEXT")
+    p.set_font("Helvetica", "", 12)
+    p.multi_cell(0, 8, titre.encode("latin-1", "replace").decode("latin-1"))
+    return bytes(p.output())
+
+
+def _fausse_photo() -> bytes:
+    import io
+
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (900, 1200), (250, 250, 245))
+    d = ImageDraw.Draw(img)
+    for y in range(120, 1100, 60):
+        d.line((80, y, 820, y), fill=(160, 160, 170), width=3)
+    b = io.BytesIO()
+    img.save(b, "JPEG")
+    return b.getvalue()
+
+
+def _documents(db, j, sofia, joan, classes, martin, roux, benali, garcia) -> None:
+    """Demandes de documents d'exemple, avec quelques dépôts (faux fichiers)."""
+    from . import fichiers
+    from .models import Demande, Depot, FichierDepot
+
+    def deposer(dem, fam, enfant, statut, contenu, nom, motif=""):
+        e = fichiers.enregistrer_depot(nom, contenu)
+        dep = Depot(demande_id=dem.id, famille_id=fam.id, enfant_id=enfant.id if enfant else None, statut=statut,
+                    motif=motif, depose_par=fam.parents[0].nom if fam.parents else fam.nom)
+        dep.fichiers.append(FichierDepot(fichier=e.fichier, nom=e.nom, type=e.type, taille=e.taille))
+        db.add(dep)
+
+    assurance = Demande(titre="Attestation d'assurance scolaire", explication="Responsabilité civile et individuelle accident.",
+                        date_limite=j + timedelta(days=10), destinataires="ecole", validation=True, rappel_jours=3,
+                        auteur_id=sofia.id, auteur_nom=sofia.nom)
+    sante = Demande(titre="Fiche sanitaire", explication="Une fiche par enfant, signée.", date_limite=j + timedelta(days=15),
+                    destinataires="ecole", par_enfant=True, validation=True, sante=True, rappel_jours=7,
+                    auteur_id=sofia.id, auteur_nom=sofia.nom)
+    sortie = Demande(titre="Autorisation de sortie au Pont du Gard", date_limite=j - timedelta(days=2), destinataires="classe",
+                     classe_id=classes["GS-CP"].id, par_enfant=True, validation=False, rappel_jours=0,
+                     auteur_id=joan.id, auteur_nom=joan.nom)
+    db.add_all([assurance, sante, sortie])
+    db.flush()
+    deposer(assurance, roux, None, "valide", _faux_pdf("Attestation d'assurance - famille Roux"), "assurance-roux.pdf")
+    deposer(assurance, benali, None, "recu", _fausse_photo(), "IMG_2041.jpg")
+    deposer(assurance, garcia, None, "refaire", _faux_pdf("Attestation de l'an dernier"), "assurance-garcia.pdf",
+            "C'est l'attestation de l'année dernière.")
+    lina = next(x for x in martin.enfants if x.prenom == "Lina")
+    deposer(sante, martin, lina, "recu", _faux_pdf("Fiche sanitaire de Lina"), "fiche-sanitaire-lina.pdf")
+    iris = garcia.enfants[0]
+    deposer(sortie, garcia, iris, "rendu", _fausse_photo(), "autorisation-iris.jpg")

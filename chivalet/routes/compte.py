@@ -21,7 +21,10 @@ def mon_compte(request: Request, ctx: Contexte = Depends(connecte)) -> Response:
 async def enregistrer(request: Request, ctx: Contexte = Depends(connecte)) -> Response:
     f = await formulaire(request, ctx)
     u = ctx.utilisateur
-    u.telephone = texte(f, "telephone", 30)
+    try:
+        u.telephone = services.verifier_telephone(texte(f, "telephone", 30))
+    except services.Refus as e:
+        return rediriger("/compte", str(e), "erreur")
     notif = texte(f, "notifications", 12)
     if notif in ("mail", "telephone", "les_deux"):
         u.notifications = notif

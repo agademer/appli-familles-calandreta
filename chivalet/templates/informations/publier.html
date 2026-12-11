@@ -27,8 +27,22 @@
   {% endif %}
   <div class="mb-3"><label class="form-label" for="titre">Titre</label>
     <input class="form-control" id="titre" name="titre" required maxlength="160" value="{{ v('titre') }}"></div>
-  <div class="mb-3"><label class="form-label" for="texte">Texte</label>
-    <textarea class="form-control" id="texte" name="texte" rows="6" maxlength="5000">{{ v('texte') }}</textarea></div>
+  <div class="mb-3"><label class="form-label" for="texte" id="texte-titre">Texte</label>
+    <div class="editeur" data-editeur="texte" hidden>
+      <div class="editeur-outils btn-toolbar gap-1 mb-1" role="toolbar" aria-label="Mise en forme du texte">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-cmd="bold" title="Gras (Ctrl+B)" aria-label="Gras"><i class="bi bi-type-bold" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-cmd="italic" title="Italique (Ctrl+I)" aria-label="Italique"><i class="bi bi-type-italic" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-cmd="underline" title="Souligné (Ctrl+U)" aria-label="Souligné"><i class="bi bi-type-underline" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-cmd="insertUnorderedList" title="Liste à puces" aria-label="Liste à puces"><i class="bi bi-list-ul" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-cmd="insertOrderedList" title="Liste numérotée" aria-label="Liste numérotée"><i class="bi bi-list-ol" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-cmd="createLink" title="Ajouter un lien" aria-label="Ajouter un lien"><i class="bi bi-link-45deg" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-cmd="unlink" title="Retirer le lien" aria-label="Retirer le lien"><i class="bi bi-link-45deg" aria-hidden="true"></i><i class="bi bi-x" aria-hidden="true"></i></button>
+      </div>
+      <div class="form-control texte-riche editeur-zone" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="texte-titre">{{ (valeurs.get('texte') or '')|string|html_sur }}</div>
+    </div>
+    <textarea class="form-control" id="texte" name="texte" rows="6" maxlength="20000">{{ (valeurs.get('texte') or '')|string|texte_brut }}</textarea>
+    <input type="hidden" name="format" value="">
+    <div class="form-text">Gras, italique, listes et liens. Le reste de la mise en forme (couleurs, tailles, images) est retiré.</div></div>
   <div class="row g-2 mb-3" id="zone-evenement" {% if (pub.type if pub else v('type', 'annonce')) != "evenement" %}hidden{% endif %}>
     <div class="col-sm-4"><label class="form-label" for="date">Date de l'événement</label><input class="form-control" type="date" id="date" name="date_evenement" value="{{ v('date_evenement') }}"></div>
     <div class="col-sm-3"><label class="form-label" for="heure">Heure</label><input class="form-control" id="heure" name="heure" maxlength="20" placeholder="18 h 30" value="{{ v('heure') }}"></div>

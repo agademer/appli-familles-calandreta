@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/statut.html" import pastille %}
+{% block titre %}Tableau des documents{% endblock %}
+{% block contenu %}
+<p class="mb-2"><a href="/documents">← Documents</a></p>
+<h1 class="mb-3">Familles × demandes <span class="doux fs-6">{{ annee }}</span></h1>
+<form method="get" class="d-flex gap-2 mb-3"><input type="hidden" name="annee" value="{{ annee }}">
+  <label class="visually-hidden" for="classe">Classe</label>
+  <select class="form-select form-select-sm w-auto" id="classe" name="classe" data-envoi-auto><option value="">Toutes les classes</option>
+    {% for c in classes %}<option value="{{ c.id }}" {% if cid == c.id|string %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}</select></form>
+{% if demandes and familles %}
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0 tableau-croise">
+  <thead><tr><th>Famille</th>{% for d in demandes %}<th class="petit"><a href="/documents/{{ d.id }}">{{ d.titre }}</a><div class="doux">{{ d.date_limite|date_fr }}</div></th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for f in familles %}<tr>
+    <th scope="row" class="petit">{% if moi.a_role("bureau") and espace == "bureau" %}<a href="/bureau/familles/{{ f.id }}">{{ f.nom }}</a>{% else %}{{ f.nom }}{% endif %}</th>
+    {% for d in demandes %}<td>{% for lg in cases.get((f.id, d.id), []) %}<div class="text-nowrap">{% if lg.qui %}<span class="petit">{{ lg.qui }}</span> {% endif %}{{ pastille(lg.statut) }}</div>{% else %}<span class="doux">—</span>{% endfor %}</td>{% endfor %}
+  </tr>{% endfor %}
+  </tbody></table></div></div>
+{% else %}<div class="card"><div class="card-body doux">Rien à afficher.</div></div>{% endif %}
+{% endblock %}

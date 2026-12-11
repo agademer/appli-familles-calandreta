@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titre %}Famille {{ famille.nom }}{% endblock %}
+{% from "partials/statut.html" import pastille %}
 {% macro choix_classe(nom, actuelle) %}
 <select class="form-select form-select-sm" name="{{ nom }}">
   <option value="">— sans classe —</option>
@@ -91,6 +92,17 @@
     </div></div>
   </div>
 
+  <div class="col-12">
+    <div class="card"><div class="card-body">
+      <h2>Documents de l'année</h2>
+      {% for d, ls in docs %}
+      <div class="d-flex flex-wrap gap-2 align-items-center py-1 border-bottom">
+        <a class="flex-grow-1" href="/documents/{{ d.id }}#f{{ famille.id }}">{{ d.titre }}</a>
+        {% for lg in ls %}<span>{% if lg.qui %}<span class="petit">{{ lg.qui }}</span> {% endif %}{{ pastille(lg.statut) }}</span>{% endfor %}
+      </div>
+      {% else %}<p class="doux mb-0">Aucun document demandé à cette famille.</p>{% endfor %}
+    </div></div>
+  </div>
   <div class="col-12">
     <details class="card"><summary class="card-body text-danger">Supprimer définitivement la famille</summary>
       <div class="card-body pt-0">

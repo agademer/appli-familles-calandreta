@@ -8,7 +8,7 @@
   <div class="list-group-item {% if n.id in nouvelles_ids %}notif-nouvelle{% endif %}">
     <div class="petit doux">{% if n.id in nouvelles_ids %}<span class="pastille p-refaire me-1">nouveau</span>{% endif %}{{ n.le|date_heure_fr }}</div>
     {% if n.lien %}<a class="fw-semibold" href="{{ n.lien }}">{{ n.titre }}</a>{% else %}<span class="fw-semibold">{{ n.titre }}</span>{% endif %}
-    {% if n.texte %}<div class="petit doux texte-pub mt-1">{{ n.texte|truncate(300) }}</div>{% endif %}
+    {% if n.texte %}<div class="petit doux texte-pub mt-1">{{ n.texte|liens }}</div>{% endif %}
   </div>
 {% else %}<div class="list-group-item doux">Aucune notification.</div>{% endfor %}
 </div></div>
