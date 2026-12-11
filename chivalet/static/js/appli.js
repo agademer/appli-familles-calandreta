@@ -65,3 +65,30 @@
     if (z) z.hidden = ev.target.value !== "evenement";
   });
 })();
+
+// Éditeur des publications : gras, italique, souligné, listes, liens. Sans JavaScript, le champ texte simple reste
+// affiché (le serveur transforme alors le texte brut en paragraphes). Le serveur nettoie toujours le HTML reçu.
+document.querySelectorAll("[data-editeur]").forEach(function (editeur) {
+  var form = editeur.closest("form");
+  var champ = form.querySelector("textarea[name=" + editeur.dataset.editeur + "]");
+  var format = form.querySelector("input[name=format]");
+  var zone = editeur.querySelector(".editeur-zone");
+  editeur.hidden = false;
+  champ.hidden = true;
+  format.value = "html";
+  document.execCommand("defaultParagraphSeparator", false, "p");  // Entrée = nouveau paragraphe (pas de <div>)
+  editeur.querySelectorAll("[data-cmd]").forEach(function (bouton) {
+    bouton.addEventListener("mousedown", function (e) { e.preventDefault(); });  // garde la sélection
+    bouton.addEventListener("click", function () {
+      var cmd = bouton.dataset.cmd, valeur = null;
+      if (cmd === "createLink") {
+        valeur = window.prompt("Adresse du lien (https://…)", "https://");
+        if (!valeur || !/^(https?:\/\/|mailto:)\S+$/i.test(valeur.trim())) return;
+        valeur = valeur.trim();
+      }
+      zone.focus();
+      document.execCommand(cmd, false, valeur);
+    });
+  });
+  form.addEventListener("submit", function () { champ.value = zone.innerHTML; });
+});

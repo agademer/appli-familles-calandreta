@@ -20,7 +20,7 @@ from markupsafe import Markup, escape
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import __version__
+from . import __version__, mise_en_forme
 from .config import reglages
 from .db import get_db
 from .models import NIVEAUX, NOMS_ROLES, SessionConnexion, Utilisateur, maintenant
@@ -96,6 +96,8 @@ def liens(texte: str) -> Markup:
 
 
 gabarits.env.filters["liens"] = liens
+gabarits.env.filters["html_sur"] = mise_en_forme.html_sur
+gabarits.env.filters["texte_brut"] = mise_en_forme.texte_brut
 gabarits.env.filters["date_fr"] = date_fr
 gabarits.env.filters["date_long"] = date_long
 gabarits.env.filters["mois_annee"] = mois_annee

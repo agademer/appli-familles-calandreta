@@ -280,3 +280,96 @@ def test_liens_cliquables_dans_les_notifications(nav):
     c.connexion("claire.martin@exemple.fr")
     page = c.get("/notifications").text
     assert '<a href="https://www.helloasso.com/x" target="_blank" rel="noopener noreferrer">' in page
+
+
+def test_mise_en_forme_nettoyee():
+    """Demande 3 de l'issue #3 : sous-ensemble de HTML permis, tout le reste retiré (XSS)."""
+    from chivalet.mise_en_forme import depuis_texte, nettoyer, texte_brut
+
+    propre = nettoyer('<p>Venez <b>nombreux</b>, <em>vraiment</em> !</p><ul><li>pain</li></ul>'
+                      '<a href="https://exemple.fr">le site</a>')
+    assert "<b>nombreux</b>" in propre and "<em>vraiment</em>" in propre and "<li>pain</li>" in propre
+    assert '<a href="https://exemple.fr" target="_blank" rel="noopener noreferrer nofollow">le site</a>' in propre
+    for attaque in ('<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '<a href="javascript:alert(1)">x</a>',
+                    '<p onclick="alert(1)">x</p>', '<iframe src="https://mal.example"></iframe>',
+                    '<p style="background:url(javascript:alert(1))">x</p>', '<svg onload=alert(1)>', '<a href="data:text/html,x">x</a>'):
+        sortie = nettoyer(attaque)
+        for interdit in ("<script", "onerror", "javascript:", "onclick", "<iframe", "style=", "<svg", "<img", "data:"):
+            assert interdit not in sortie, (attaque, sortie)
+    assert depuis_texte("Bonjour,\nà demain.\n\nVoir https://exemple.fr.") == \
+        '<p>Bonjour,<br>à demain.</p><p>Voir <a href="https://exemple.fr" target="_blank" rel="noopener noreferrer nofollow">https://exemple.fr</a>.</p>'
+    assert depuis_texte("a <b> c") == "<p>a &lt;b&gt; c</p>"  # un texte brut n'est jamais du HTML
+    assert texte_brut('<p>Un <b>gras</b></p><ul><li>pain</li></ul><p><a href="https://x.fr">site</a></p>') == \
+        "Un gras\n\n• pain\n\nsite (https://x.fr)"
+
+
+def test_publication_mise_en_forme(nav):
+    karim = nav()
+    karim.connexion("karim.benali@exemple.fr")
+    page = karim.get("/nouvelles-publier").text
+    assert "data-editeur" in page and 'aria-label="Gras"' in page
+    r = publier(karim, {"type": "annonce", "titre": "Kermesse", "destinataires": "ecole", "reponse": "aucune", "format": "html",
+                        "prevenir": "1",
+                        "texte": '<p>Apportez <strong>un gâteau</strong> :</p><ul><li>sucré</li></ul>'
+                                 '<p><a href="https://exemple.fr/k">inscription</a><script>alert(1)</script></p>'})
+    assert r.status_code == 200
+    with session_db() as db:
+        pub = db.scalar(select(Publication).where(Publication.titre == "Kermesse"))
+        assert "<strong>un gâteau</strong>" in pub.texte and "<script" not in pub.texte
+        pid = pub.id
+        # le mail et la cloche reçoivent du texte brut
+        n = db.scalar(select(Notification).where(Notification.titre.contains("Kermesse")))
+        assert "<" not in n.texte and "un gâteau" in n.texte and "inscription (https://exemple.fr/k)" in n.texte
+    claire = nav()
+    claire.connexion("claire.martin@exemple.fr")
+    detail = claire.get(f"/nouvelles/{pid}").text
+    assert "<strong>un gâteau</strong>" in detail and 'target="_blank"' in detail and "alert(1)" not in detail
+    # dans la liste, un aperçu sans balises
+    liste = claire.get("/nouvelles").text
+    assert "Apportez un gâteau" in liste
+    # sans JavaScript (pas de format=html) : le texte est pris tel quel, jamais comme du HTML
+    publier(karim, {"type": "annonce", "titre": "Sans JS", "destinataires": "ecole", "reponse": "aucune",
+                    "texte": "Ligne 1\n<b>pas gras</b>"})
+    with session_db() as db:
+        assert db.scalar(select(Publication).where(Publication.titre == "Sans JS")).texte == "<p>Ligne 1<br>&lt;b&gt;pas gras&lt;/b&gt;</p>"
+
+
+def test_migration_des_anciens_textes():
+    """Les publications enregistrées avant la mise en forme (texte brut) deviennent du HTML équivalent."""
+    import importlib.util
+    import pathlib
+
+    chemin = pathlib.Path(__file__).parents[1] / "chivalet/migrations/versions/0003a_publications_html.py"
+    spec = importlib.util.spec_from_file_location("m0003a", chemin)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.revision == "0003a" and m.down_revision == "0003"
+    from sqlalchemy import create_engine, text
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    moteur = create_engine("sqlite://")
+    with moteur.begin() as conn:
+        conn.execute(text("CREATE TABLE publications (id INTEGER PRIMARY KEY, texte TEXT)"))
+        conn.execute(text("INSERT INTO publications VALUES (1, 'Bonjour\nà tous'), (2, '<p>déjà</p>'), (3, '')"))
+        ops = Operations(MigrationContext.configure(conn))
+        m.op._proxy = ops
+        m.upgrade()
+        lignes = dict(conn.execute(text("SELECT id, texte FROM publications")).all())
+    assert lignes == {1: "<p>Bonjour<br>à tous</p>", 2: "<p>déjà</p>", 3: ""}
+
+
+def test_modifier_garde_la_mise_en_forme(nav):
+    """L'éditeur de « Modifier » reçoit le HTML de la publication (pas du HTML échappé), et le champ de secours le texte."""
+    karim = nav()
+    karim.connexion("karim.benali@exemple.fr")
+    page = karim.get("/nouvelles/1/modifier").text
+    zone = page.split('class="form-control texte-riche editeur-zone"')[1].split("</div>")[0]
+    assert "<p>Au programme" in zone and "<br>Un goûter" in zone and "&lt;p&gt;" not in zone
+    secours = page.split('name="texte"')[1].split("</textarea>")[0]
+    assert "Au programme" in secours and "&lt;p&gt;" not in secours and "<p>" not in secours
+    karim.post("/nouvelles/1/modifier", {"titre": "AG", "type": "evenement", "date_evenement": "2030-01-01",
+                                        "reponse": "participe", "format": "html",
+                                        "texte": "<div>Première ligne</div><div>Deuxième <i>ligne</i></div>"})
+    with session_db() as db:
+        assert db.get(Publication, 1).texte == "<p>Première ligne</p><p>Deuxième <i>ligne</i></p>"
