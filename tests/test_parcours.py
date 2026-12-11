@@ -464,3 +464,26 @@ def test_compte_existant_sans_telephone_est_invite_a_l_ajouter(nav):
     assert "Il manque votre numéro de téléphone" in c.get("/parent").text
     c.post("/compte", {"telephone": "06 11 22 33 44", "notifications": "mail"})
     assert "Il manque votre numéro de téléphone" not in c.get("/parent").text
+
+
+def test_validation_d_un_seul_enfant(nav):
+    """Demande 4 de l'issue #3 : valider un enfant à la fois, en gardant la validation de tous d'un coup."""
+    b = nav()
+    b.connexion("sofia.roux@exemple.fr")
+    with session_db() as db:
+        fam = db.scalar(select(Utilisateur).where(Utilisateur.email == "claire.martin@exemple.fr")).famille_id
+        a, c = Enfant(prenom="Aure", niveau="CP", famille_id=fam), Enfant(prenom="Cesar", niveau="PS", famille_id=fam)
+        db.add_all([a, c])
+        db.commit()
+        ia, ic = a.id, c.id
+    page = b.get("/bureau/inscriptions").text
+    assert f'name="seul" value="{ia}"' in page and "Valider toutes les classes choisies" in page
+    # bouton de la ligne d'Aure : seule Aure est placée, même si une classe est choisie pour César
+    r = b.post("/bureau/inscriptions", {f"classe_{ia}": "2", f"classe_{ic}": "1", "seul": str(ia)})
+    assert "1 enfant(s) placé(s)" in r.text
+    with session_db() as db:
+        assert db.get(Enfant, ia).classe_id == 2 and db.get(Enfant, ic).classe_id is None
+    # ligne sans classe choisie
+    assert "Choisissez d" in b.post("/bureau/inscriptions", {f"classe_{ic}": "", "seul": str(ic)}).text
+    # bouton général : comme avant
+    assert "1 enfant(s) placé(s)" in b.post("/bureau/inscriptions", {f"classe_{ic}": "1"}).text

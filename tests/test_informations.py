@@ -260,3 +260,23 @@ def test_reponses_existantes_inchangees(nav):
     karim = nav()
     karim.connexion("karim.benali@exemple.fr")
     assert "Participent" in karim.get("/nouvelles/1").text
+
+
+def test_liens_cliquables_dans_les_notifications(nav):
+    """Demande 5 de l'issue #3 : les adresses web des notifications sont cliquables (nouvel onglet), sans ouvrir la porte
+    au HTML : le reste du texte est échappé."""
+    from chivalet.web import liens
+
+    html = str(liens("Voir https://exemple.fr/doc?a=1&b=2. Et <script>alert(1)</script> javascript:alert(2)"))
+    assert '<a href="https://exemple.fr/doc?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">' in html
+    assert "</a>. Et" in html  # le point final reste hors du lien
+    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert 'href="javascript' not in html
+    with session_db() as db:
+        claire = db.scalar(select(Utilisateur).where(Utilisateur.email == "claire.martin@exemple.fr"))
+        db.add(Notification(utilisateur_id=claire.id, type="info", titre="Lien", texte="Formulaire : https://www.helloasso.com/x"))
+        db.commit()
+    c = nav()
+    c.connexion("claire.martin@exemple.fr")
+    page = c.get("/notifications").text
+    assert '<a href="https://www.helloasso.com/x" target="_blank" rel="noopener noreferrer">' in page

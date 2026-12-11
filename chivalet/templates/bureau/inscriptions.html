@@ -9,7 +9,7 @@
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <div class="card"><div class="table-responsive">
   <table class="table align-middle mb-0">
-    <thead><tr><th>Enfant</th><th>Famille</th><th>Déclaré le</th><th>Classe</th></tr></thead>
+    <thead><tr><th>Enfant</th><th>Famille</th><th>Déclaré le</th><th>Classe</th><th><span class="visually-hidden">Valider</span></th></tr></thead>
     <tbody>
     {% for e in enfants %}
     <tr>
@@ -22,11 +22,13 @@
           <option value="">— à choisir —</option>
           {% for c in classes %}<option value="{{ c.id }}" {% if suggestions.get(e.id) == c.id %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
         </select></td>
+      <td><button class="btn btn-sm btn-outline-primary text-nowrap" type="submit" name="seul" value="{{ e.id }}"
+                  aria-label="Valider {{ e.prenom }} seulement">Valider</button></td>
     </tr>
     {% endfor %}
     </tbody>
   </table></div></div>
-  <button class="btn btn-primary mt-3" type="submit">Valider les classes choisies</button>
+  <button class="btn btn-primary mt-3" type="submit">Valider toutes les classes choisies</button>
   <p class="petit doux mt-2">La classe est proposée d'après le niveau quand une seule classe correspond : vérifiez avant de valider.</p>
 </form>
 {% else %}

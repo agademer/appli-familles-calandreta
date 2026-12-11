@@ -258,10 +258,13 @@ async def valider_inscriptions(request: Request, ctx: Contexte = Depends(bureau)
     f = await formulaire(request, ctx)
     db = ctx.db
     classes = {c.id: c for c in _classes(ctx)}
+    seul = texte(f, "seul", 12)  # bouton « Valider » d'une ligne : seulement cet enfant
     n = 0
     familles: dict[int, list[str]] = {}
     for cle, val in f.items():
         if not cle.startswith("classe_") or not isinstance(val, str) or not val.isdigit():
+            continue
+        if seul and cle != f"classe_{seul}":
             continue
         e = db.get(Enfant, int(cle[7:]) if cle[7:].isdigit() else 0)
         c = classes.get(int(val))
@@ -277,7 +280,8 @@ async def valider_inscriptions(request: Request, ctx: Contexte = Depends(bureau)
     if n:
         services.journaliser(db, ctx.utilisateur, "inscriptions validées", f"{n} enfant(s)")
     db.commit()
-    return rediriger("/bureau/inscriptions", f"{n} enfant(s) placé(s) dans une classe." if n else "Aucune classe choisie.",
+    return rediriger("/bureau/inscriptions", f"{n} enfant(s) placé(s) dans une classe." if n else
+                     "Choisissez d'abord une classe." if seul else "Aucune classe choisie.",
                      "succes" if n else "info")
 
 
