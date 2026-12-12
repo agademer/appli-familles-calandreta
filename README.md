@@ -116,6 +116,9 @@ Suite de la demande 3 (commentaire d'Antoine sur l'issue #3) :
 - l'éditeur propose aussi les titres (titre, sous-titre, petit titre), la couleur du texte et du fond, un tableau, une
   **bannière** (texte important sur fond de couleur, coins arrondis), « effacer la mise en forme », et un mode
   **code HTML** pour coller une mise en forme toute faite ;
+- tout se fait sans toucher au code : **palettes courtes** de couleurs bien lisibles (texte, surlignage) et, quand le
+  curseur est dans un tableau ou une bannière, des boutons pour la **couleur de fond** de la case (ou de toute la
+  bannière) et pour **ajouter ou retirer une ligne ou une colonne** ;
 - le nettoyeur garde en plus `h1`–`h6`, `table` et ses parties, `span`, `hr`, `colspan`/`rowspan` et l'attribut
   `style`, limité à une liste de propriétés (couleurs, alignement, largeur, bordures, coins arrondis, gras, italique) ;
   une déclaration qui pourrait charger quelque chose (`url(`, `expression`, `@import`…) est retirée ;

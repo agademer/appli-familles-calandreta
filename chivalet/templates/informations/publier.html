@@ -40,21 +40,27 @@
         <select class="form-select form-select-sm w-auto" data-bloc aria-label="Style du paragraphe" title="Titre ou paragraphe">
           <option value="p">Paragraphe</option><option value="h2">Titre</option><option value="h3">Sous-titre</option><option value="h4">Petit titre</option>
         </select>
-        <label class="btn btn-sm btn-outline-secondary mb-0" title="Couleur du texte"><i class="bi bi-fonts" aria-hidden="true"></i><span class="visually-hidden">Couleur du texte</span>
-          <input type="color" class="editeur-couleur" data-couleur="foreColor" value="#c0392b"></label>
-        <label class="btn btn-sm btn-outline-secondary mb-0" title="Couleur de fond"><i class="bi bi-paint-bucket" aria-hidden="true"></i><span class="visually-hidden">Couleur de fond</span>
-          <input type="color" class="editeur-couleur" data-couleur="hiliteColor" value="#ffe08a"></label>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-palette="foreColor" aria-expanded="false" title="Couleur du texte sélectionné" aria-label="Couleur du texte"><i class="bi bi-fonts" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-palette="hiliteColor" aria-expanded="false" title="Surligner le texte sélectionné" aria-label="Surligner"><i class="bi bi-highlighter" aria-hidden="true"></i></button>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-insere="tableau" title="Insérer un tableau" aria-label="Insérer un tableau"><i class="bi bi-table" aria-hidden="true"></i></button>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-insere="banniere" title="Insérer une bannière (texte important sur fond de couleur)" aria-label="Insérer une bannière"><i class="bi bi-megaphone" aria-hidden="true"></i></button>
+        <span class="editeur-outils-tableau" hidden>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-palette="fond" aria-expanded="false" title="Couleur de fond de la case (ou de toute la bannière)" aria-label="Couleur de fond de la case"><i class="bi bi-paint-bucket" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-tableau="ligne+" title="Ajouter une ligne en dessous">+ ligne</button>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-tableau="colonne+" title="Ajouter une colonne à droite">+ colonne</button>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-tableau="ligne-" title="Supprimer cette ligne">− ligne</button>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-tableau="colonne-" title="Supprimer cette colonne">− colonne</button>
+        </span>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-cmd="removeFormat" title="Effacer la mise en forme de la sélection" aria-label="Effacer la mise en forme"><i class="bi bi-eraser" aria-hidden="true"></i></button>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-source aria-pressed="false" title="Voir et coller du code HTML" aria-label="Code HTML"><i class="bi bi-code-slash" aria-hidden="true"></i></button>
       </div>
+      <div class="editeur-palette mb-1" hidden role="group" aria-label="Choisir une couleur"></div>
       <textarea class="form-control font-monospace editeur-source" rows="10" hidden aria-label="Code HTML de la publication"></textarea>
       <div class="form-control texte-riche editeur-zone" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="texte-titre">{{ (valeurs.get('texte') or '')|string|html_sur }}</div>
     </div>
     <textarea class="form-control" id="texte" name="texte" rows="6" maxlength="20000">{{ (valeurs.get('texte') or '')|string|texte_brut }}</textarea>
     <input type="hidden" name="format" value="">
-    <div class="form-text">Gras, italique, titres, couleurs, listes, tableaux, bannières et liens ; on peut aussi coller du code HTML (bouton &lt;/&gt;). Les images, polices et scripts sont retirés.</div></div>
+    <div class="form-text">Gras, italique, titres, couleurs, listes, tableaux, bannières et liens. Dans un tableau ou une bannière, d’autres boutons apparaissent pour changer la couleur de fond et ajouter ou retirer des lignes et des colonnes ; on peut aussi coller du code HTML (bouton &lt;/&gt;). Les images, polices et scripts sont retirés.</div></div>
   <div class="row g-2 mb-3" id="zone-evenement" {% if (pub.type if pub else v('type', 'annonce')) != "evenement" %}hidden{% endif %}>
     <div class="col-sm-4"><label class="form-label" for="date">Date de l'événement</label><input class="form-control" type="date" id="date" name="date_evenement" value="{{ v('date_evenement') }}"></div>
     <div class="col-sm-3"><label class="form-label" for="heure">Heure</label><input class="form-control" id="heure" name="heure" maxlength="20" placeholder="18 h 30" value="{{ v('heure') }}"></div>
