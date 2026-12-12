@@ -124,3 +124,9 @@ details>summary.btn::-webkit-details-marker{display:none}
 .texte-riche ul,.texte-riche ol{margin:0 0 .6em;padding-left:1.4em}
 .editeur-zone{min-height:9rem;max-height:28rem;overflow:auto;white-space:normal}
 .editeur-zone:focus{outline:2px solid var(--bs-primary);outline-offset:1px}
+.editeur-outils label{display:inline-flex;align-items:center;gap:.25rem;cursor:pointer}
+.editeur-couleur{width:1.4rem;height:1.2rem;padding:0;border:0;background:none;cursor:pointer}
+.editeur-source{min-height:9rem}
+.texte-riche table{margin:0 0 .6em;max-width:100%}
+.texte-riche h1,.texte-riche h2,.texte-riche h3,.texte-riche h4,.texte-riche h5,.texte-riche h6{margin:.4em 0}
+.texte-riche th h1,.texte-riche th h2,.texte-riche th h3,.texte-riche th h4,.texte-riche td h4{margin:.2em 0}

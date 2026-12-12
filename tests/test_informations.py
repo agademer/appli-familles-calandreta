@@ -373,3 +373,35 @@ def test_modifier_garde_la_mise_en_forme(nav):
                                         "texte": "<div>Première ligne</div><div>Deuxième <i>ligne</i></div>"})
     with session_db() as db:
         assert db.get(Publication, 1).texte == "<p>Première ligne</p><p>Deuxième <i>ligne</i></p>"
+
+
+def test_couleurs_tableaux_titres():
+    """Suite de la demande 3 (issue #3, commentaire d'Antoine) : couleurs, tableaux et titres, pour faire des bannières."""
+    from chivalet.mise_en_forme import nettoyer, texte_brut
+
+    banniere = ('<table style="background-color: #ffaa33; width: 100%; border-radius: 10px;"><caption>&nbsp;</caption>'
+                '<thead><tr><th style="text-align: center;"><h4><strong>Attention. Beaucoup d\'infos importantes !</strong>'
+                '</h4></th></tr></thead></table>')
+    propre = nettoyer(banniere)
+    assert '<table style="background-color:#ffaa33;width:100%;border-radius:10px">' in propre
+    assert '<th style="text-align:center"><h4><strong>Attention.' in propre
+    assert nettoyer('<h2>Titre</h2><p><span style="color: #c0392b">rouge</span> <span style="background-color: #ffe08a">'
+                    'surligné</span></p><td colspan="2">x</td>') == \
+        '<h2>Titre</h2><p><span style="color:#c0392b">rouge</span> <span style="background-color:#ffe08a">surligné</span></p>x'
+    # seuls les styles de la liste passent ; une déclaration qui chargerait quelque chose est retirée
+    assert nettoyer('<p style="color:red; position:fixed; top:0; background-image:url(x)">a</p>') == '<p style="color:red">a</p>'
+    for attaque in ('<p style="background-color: url(javascript:alert(1))">a</p>', '<p style="width: expression(alert(1))">a</p>',
+                    '<p style="color: red; } body { display:none">a</p>', '<style>body{display:none}</style><p>a</p>',
+                    '<table style="behavior: url(x.htc)"><tr><td>a</td></tr></table>', '<td colspan="9999">a</td>'):
+        sortie = nettoyer(attaque)
+        for interdit in ("url(", "expression", "<style", "display", "behavior", "9999", "javascript"):
+            assert interdit not in sortie, (attaque, sortie)
+    assert texte_brut(propre) == "Attention. Beaucoup d'infos importantes !"
+    assert texte_brut("<h2>Kermesse</h2><table><tr><td>Samedi</td><td>10 h</td></tr></table>") == "Kermesse\nSamedi 10 h"
+
+
+def test_csp_autorise_les_styles_des_publications_seulement(nav):
+    """Les attributs style (filtrés) sont permis ; les feuilles de style et scripts restent limités au site."""
+    r = nav().get("/connexion")
+    csp = r.headers["content-security-policy"]
+    assert "style-src-attr 'unsafe-inline'" in csp and "style-src 'self';" in csp and "script-src 'self';" in csp

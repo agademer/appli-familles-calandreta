@@ -1,7 +1,8 @@
 """Texte mis en forme des publications : un petit sous-ensemble de HTML, nettoyé côté serveur.
 
-Permis : paragraphes, retours à la ligne, gras, italique, souligné, listes, liens http(s) et mailto (ouverts dans un
-nouvel onglet). Tout le reste (scripts, styles, images, iframes, attributs on…) est retiré par nh3 (le nettoyeur
+Permis : paragraphes, titres, retours à la ligne, gras, italique, souligné, listes, tableaux, filets, liens http(s) et
+mailto (ouverts dans un nouvel onglet), et quelques styles (couleurs, alignement, largeur, bordures, coins arrondis)
+pour les bannières. Tout le reste (scripts, feuilles de style, images, iframes, attributs on…) est retiré par nh3 (le nettoyeur
 « ammonia », écrit en Rust), qui travaille sur une liste blanche : on ne cherche pas ce qui est dangereux, on ne
 garde que ce qui est permis. Le HTML est nettoyé à l'enregistrement ET à l'affichage.
 """
@@ -13,10 +14,26 @@ import re
 import nh3
 from markupsafe import Markup
 
-BALISES = {"p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "a"}
-ATTRIBUTS = {"a": {"href"}}
+BALISES = {"p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "a", "span",
+           "h1", "h2", "h3", "h4", "h5", "h6", "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "hr"}
+ATTRIBUTS = {"a": {"href"}, "td": {"colspan", "rowspan"}, "th": {"colspan", "rowspan"}, "*": {"style"}}
 PROTOCOLES = {"http", "https", "mailto"}
-TAILLE_MAX = 20000
+# Styles permis dans l'attribut style (couleurs, bannières, tableaux). Les autres propriétés sont retirées par nh3 ;
+# une déclaration dont la valeur pourrait charger quelque chose (url(), expression(), @import…) est retirée.
+STYLES = {"color", "background-color", "text-align", "vertical-align", "width", "border-radius", "padding",
+          "border", "border-color", "border-width", "border-style", "border-collapse", "font-weight", "font-style",
+          "text-decoration"}
+_STYLE_SUSPECT = re.compile(r"url\s*\(|expression|javascript|@|\\|<|>|/\*", re.I)
+TAILLE_MAX = 40000
+
+
+def _filtre_attribut(balise: str, attribut: str, valeur: str) -> str | None:
+    if attribut == "style":
+        sures = [d.strip() for d in valeur.split(";") if d.strip() and not _STYLE_SUSPECT.search(d)]
+        return "; ".join(sures) or None
+    if attribut in ("colspan", "rowspan") and not (valeur.isdigit() and 1 <= int(valeur) <= 20):
+        return None
+    return valeur
 
 
 def nettoyer(texte_html: str) -> str:
@@ -32,6 +49,8 @@ def nettoyer(texte_html: str) -> str:
         url_schemes=PROTOCOLES,
         link_rel="noopener noreferrer nofollow",
         set_tag_attribute_values={"a": {"target": "_blank"}},
+        filter_style_properties=STYLES,
+        attribute_filter=_filtre_attribut,
         strip_comments=True,
     ).strip()
 
@@ -59,6 +78,9 @@ def texte_brut(texte_html: str) -> str:
     t = re.sub(r'<a [^>]*href="([^"]*)"[^>]*>(.*?)</a>', lambda m: m.group(2) if m.group(2) == m.group(1)
                else f"{m.group(2)} ({m.group(1)})", t, flags=re.S)
     t = re.sub(r"<br\s*/?>", "\n", t)
+    t = re.sub(r"</(h[1-6]|caption|tr)>\s*", "\n", t)
+    t = re.sub(r"</t[hd]>\s*", " ", t)
+    t = re.sub(r"<hr[^>]*>", "\n———\n", t)
     t = re.sub(r"<li[^>]*>", "\n• ", t)
     t = re.sub(r"</(p|ul|ol)>\s*", "\n\n", t)
     t = nh3.clean(t, tags=set())  # retire toutes les balises restantes

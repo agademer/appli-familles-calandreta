@@ -20,7 +20,10 @@ from .web import COOKIE_CSRF, DOSSIER, Contexte, PasConnecte, gabarits, jeton_cs
 log = logging.getLogger("chivalet")
 
 CSP = (
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
+    # style-src-attr : les attributs style des publications (couleurs, bannières), filtrés par mise_en_forme.nettoyer ;
+    # les feuilles de style et balises <style> restent limitées au site (style-src 'self').
+    "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; "
+    "font-src 'self'; "
     "connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'"
 )
 
