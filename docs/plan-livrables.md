@@ -55,3 +55,7 @@ plutôt que repartir de zéro. **En attente de l'archive du code d'heures-asso**
   fois, liens cliquables dans les notifications, documents « un par parent », effacement automatique des fichiers de
   santé des années passées (`docs/fin-d-annee.md`). Demande 6 (niveau des anciens élèves) : proposition en attente de
   choix. 68 tests.
+- 12 déc. 2026 : v1.2.2, suite de la demande 3 (commentaire d'Antoine) : titres, couleurs du texte et du fond,
+  tableaux, bannières et mode « code HTML » dans l'éditeur des publications ; styles filtrés (liste de propriétés,
+  pas d'url()) ; CSP : `style-src-attr 'unsafe-inline'`. Antoine : pas d'heures associatives dans l'appli cette année
+  (son outil heures-asso s'en charge) ; au passage d'année, les CM2 deviennent anciens élèves. 70 tests.
