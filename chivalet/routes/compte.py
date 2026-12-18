@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from .. import services
 from ..securite import verifier_mot_de_passe
 from ..services import Refus
-from ..web import Contexte, connecte, fermer_toutes_sessions, formulaire, page, rediriger, texte
+from ..web import Contexte, chemin_interne, connecte, fermer_toutes_sessions, formulaire, page, rediriger, texte
 
 routeur = APIRouter(prefix="/compte")
 
@@ -28,6 +28,7 @@ async def enregistrer(request: Request, ctx: Contexte = Depends(connecte)) -> Re
     notif = texte(f, "notifications", 12)
     if notif in ("mail", "telephone", "les_deux"):
         u.notifications = notif
+    u.legende_statuts = bool(f.get("legende_statuts"))
     ctx.db.commit()
     return rediriger("/compte", "Enregistré.")
 
@@ -59,5 +60,5 @@ async def changer_espace(request: Request, ctx: Contexte = Depends(connecte)) ->
     if e in ctx.utilisateur.espaces and ctx.session:
         ctx.session.espace = e
         ctx.db.commit()
-        return rediriger(f"/{e}")
+        return rediriger(chemin_interne(texte(f, "retour", 60), f"/{e}"))
     return rediriger("/")

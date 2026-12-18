@@ -360,7 +360,8 @@ def _ligne_de(db: Session, d: Demande, famille: Famille, enfant_id: int | None, 
 
 
 def deposer(db: Session, u: Utilisateur, d: Demande, famille: Famille, enfant_id: int | None,
-            envois: list[tuple[str, bytes]], parent_id: int | None = None) -> tuple[Depot, list[str], list[str]]:
+            envois: list[tuple[str, bytes]], parent_id: int | None = None,
+            commentaire: str = "") -> tuple[Depot, list[str], list[str]]:
     """Renvoie (dépôt, fichiers créés, anciens fichiers à effacer après validation)."""
     pour_le_bureau = u.famille_id != famille.id
     if pour_le_bureau and not u.a_role("bureau"):
@@ -395,6 +396,7 @@ def deposer(db: Session, u: Utilisateur, d: Demande, famille: Famille, enfant_id
         dep.fichiers.clear()
     dep.statut = "recu" if d.validation else "rendu"
     dep.motif = ""
+    dep.commentaire = commentaire.strip()[:500]
     dep.depose_par = u.nom + (" (bureau, pour la famille)" if pour_le_bureau else "")
     dep.depose_le = maintenant()
     dep.traite_par, dep.traite_le = "", None

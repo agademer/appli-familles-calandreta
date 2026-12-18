@@ -2,25 +2,48 @@
 {% block titre %}Tableau de bord{% endblock %}
 {% block contenu %}
 <h1 class="mb-3">Bureau</h1>
-<div class="row g-3 mb-4">
-  {% macro tuile(url, nombre, texte, alerte=False) %}
-  <div class="col-6 col-md-4"><a class="tuile" href="{{ url }}"><div class="card"><div class="card-body">
-    <div class="chiffre {% if alerte and nombre %}text-danger{% endif %}">{{ nombre }}</div><div class="doux petit">{{ texte }}</div>
-  </div></div></a></div>
-  {% endmacro %}
-  {{ tuile("/bureau/familles", chiffres.familles, "familles") }}
-  {{ tuile("/bureau/familles", chiffres.enfants, "élèves") }}
-  {{ tuile("/bureau/inscriptions", chiffres.a_placer, "enfants à placer dans une classe", True) }}
-  {{ tuile("/bureau/invitations", chiffres.invitations, "invitations pas encore utilisées") }}
-  {{ tuile("/equipe", chiffres.enseignants, "comptes enseignants en attente de la direction") }}
-  {{ tuile("/documents", chiffres.a_verifier, "documents à vérifier", True) }}
-  {{ tuile("/bureau/mails", chiffres.mails_echec, "mails non partis", True) }}
-</div>
+{% set a_traiter = [] %}
+{% if chiffres.a_placer %}{% set _ = a_traiter.append(("/bureau/inscriptions", chiffres.a_placer, "enfant" ~ ("s" if chiffres.a_placer > 1) ~ " à placer dans une classe", "Placer")) %}{% endif %}
+{% if chiffres.a_verifier %}{% set _ = a_traiter.append(("/documents", chiffres.a_verifier, "document" ~ ("s" if chiffres.a_verifier > 1) ~ " déposé" ~ ("s" if chiffres.a_verifier > 1) ~ " à vérifier", "Vérifier")) %}{% endif %}
+{% if chiffres.mails_echec %}{% set _ = a_traiter.append(("/bureau/mails", chiffres.mails_echec, "mail" ~ ("s" if chiffres.mails_echec > 1) ~ " non parti" ~ ("s" if chiffres.mails_echec > 1), "Voir")) %}{% endif %}
+{% if chiffres.enseignants %}{% set _ = a_traiter.append(("/equipe", chiffres.enseignants, "compte" ~ ("s" if chiffres.enseignants > 1) ~ " enseignant" ~ ("s" if chiffres.enseignants > 1) ~ " en attente de la direction", "Voir")) %}{% endif %}
+<section class="mb-4" aria-labelledby="titre-a-traiter">
+  <h2 id="titre-a-traiter">À traiter</h2>
+  {% if a_traiter or retards %}
+  <div class="card a-traiter"><div class="list-group list-group-flush">
+    {% for url, n, texte, bouton in a_traiter %}
+    <a class="list-group-item list-group-item-action d-flex align-items-center gap-3" href="{{ url }}">
+      <span class="chiffre text-danger">{{ n }}</span><span class="flex-grow-1">{{ texte }}</span>
+      <span class="btn btn-sm btn-primary">{{ bouton }}</span>
+    </a>
+    {% endfor %}
+    {% if retards %}<a class="list-group-item list-group-item-action d-flex align-items-center gap-3" href="#retards">
+      <span class="chiffre text-danger">{{ retards|length }}</span><span class="flex-grow-1">demande{{ "s" if retards|length > 1 }} pour rejoindre une famille sans réponse depuis plus d'une semaine</span>
+      <span class="btn btn-sm btn-primary">Relancer</span></a>{% endif %}
+  </div></div>
+  {% else %}
+  <div class="card"><div class="card-body"><strong><i class="bi bi-check-circle" aria-hidden="true"></i> Rien à traiter. Mercé !</strong>
+    <div class="petit doux">Aucun enfant à placer, aucun document à vérifier, aucun mail en échec.</div></div></div>
+  {% endif %}
+</section>
+<section class="mb-4" aria-labelledby="titre-chiffres">
+  <h2 id="titre-chiffres">En chiffres</h2>
+  <div class="row g-3">
+    {% macro tuile(url, nombre, texte) %}
+    <div class="col-6 col-md-4"><a class="tuile {{ 'tuile-calme' if not nombre }}" href="{{ url }}"><div class="card"><div class="card-body">
+      <div class="chiffre">{{ nombre }}</div><div class="doux petit">{{ texte }}</div>
+    </div></div></a></div>
+    {% endmacro %}
+    {{ tuile("/bureau/familles", chiffres.familles, "familles") }}
+    {{ tuile("/bureau/familles", chiffres.enfants, "élèves") }}
+    {{ tuile("/bureau/invitations", chiffres.invitations, "invitations pas encore utilisées") }}
+  </div>
+</section>
 {% if not classes %}
 <div class="alert alert-info alerte-perso">Pour commencer : <a href="/bureau/classes">créez les classes de l'école</a>, puis <a href="/bureau/invitations">invitez les familles</a> et <a href="/equipe">l'équipe</a>.</div>
 {% endif %}
 {% if retards %}
-<div class="card mb-3"><div class="card-body">
+<div class="card mb-3" id="retards"><div class="card-body">
   <h2>Demandes sans réponse depuis plus d'une semaine</h2>
   <p class="petit doux">Ces comptes attendent qu'un parent de la famille accepte leur arrivée. Le bureau ne peut pas accepter à sa place : il peut relancer la famille.</p>
   {% for u in retards %}
@@ -33,8 +56,4 @@
   {% endfor %}
 </div></div>
 {% endif %}
-<div class="card"><div class="card-body">
-  <h2>Prochaines versions</h2>
-  <p class="petit doux mb-0">Paiements HelloAsso, passage d'année, exports et heures associatives arrivent dans les livrables suivants.</p>
-</div></div>
 {% endblock %}

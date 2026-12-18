@@ -290,6 +290,18 @@ def texte(f: dict[str, Any], cle: str, maxi: int = 200) -> str:
     return v.strip()[:maxi]
 
 
+def chemin_interne(valeur: str, defaut: str) -> str:
+    """Adresse de retour reçue d'un formulaire : acceptée seulement si elle reste dans l'appli.
+
+    Refuse « //site », « /\\site » (les navigateurs lisent « /\\ » comme « // »), les adresses complètes et tout caractère
+    de contrôle ; sans cela, un lien piégé pourrait renvoyer la personne sur un faux site après une action."""
+    v = (valeur or "").strip()
+    if (not v.startswith("/") or v.startswith("//") or "\\" in v or "://" in v or any(ord(c) < 32 or ord(c) == 127 for c in v)
+            or urlsplit(v).netloc):
+        return defaut
+    return v
+
+
 def liste(f: dict[str, Any], cle: str) -> list[str]:
     v = f.get(cle, [])
     if isinstance(v, str):

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/statut.html" import pastille %}
+{% from "partials/statut.html" import pastille, legende %}
 {% block titre %}{{ d.titre }}{% endblock %}
 {% block contenu %}
 <p class="mb-2"><a href="/documents">← Documents</a></p>
@@ -38,18 +38,27 @@
   {% for code, nom in [("", "Tout"), ("manquants", "Manquants"), ("recu", "À vérifier"), ("refaire", "À refaire"), ("valide", "Validés"), ("rendu", "Rendus")] %}
   <a class="btn btn-sm {{ 'btn-primary' if filtre == code else 'btn-outline-secondary' }}" href="/documents/{{ d.id }}{{ ('?statut=' ~ code) if code }}">{{ nom }}</a>{% endfor %}
 </nav>
+{{ legende(moi) }}
 <div class="card"><div class="list-group list-group-flush">
 {% for lg in lignes %}
   <div class="list-group-item" id="f{{ lg.famille.id }}">
     <div class="d-flex flex-wrap align-items-center gap-2">
       <div class="flex-grow-1"><strong>{{ lg.nom }}</strong>
         {% if lg.depot %}<div class="petit doux">Déposé le {{ lg.depot.depose_le|date_heure_fr }} par {{ lg.depot.depose_par }}{% if lg.depot.traite_le %} · traité par {{ lg.depot.traite_par }}{% endif %}</div>{% endif %}
+        {% if lg.depot and lg.depot.commentaire and ouvrir[lg.cle] %}<div class="commentaire-depot mt-1"><i class="bi bi-chat-left-text" aria-hidden="true"></i> <strong>Mot de la famille :</strong> {{ lg.depot.commentaire }}</div>{% endif %}
         {% if lg.statut == "refaire" %}<div class="petit text-danger">À refaire : {{ lg.depot.motif }}</div>{% endif %}</div>
       {{ pastille(lg.statut) }}
     </div>
     {% if lg.depot and ouvrir[lg.cle] %}
-    <div class="mt-1">{% for f in lg.depot.fichiers %}<a class="btn btn-sm btn-outline-secondary me-1 mb-1" href="/documents/fichier/{{ f.id }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark{{ '-pdf' if f.type == 'application/pdf' else '-image' }}" aria-hidden="true"></i> {{ f.nom }}</a>{% endfor %}
+    <div class="mt-1">{% for f in lg.depot.fichiers %}<a class="btn btn-sm btn-outline-secondary me-1 mb-1" href="/documents/fichier/{{ f.id }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ f.nom }}</a>{% endfor %}
       <a class="btn btn-sm btn-link" href="/documents/{{ d.id }}/pdf?depot={{ lg.depot.id }}" target="_blank" rel="noopener">Imprimer</a></div>
+    <details class="voir-document mt-1" {% if lg.statut == "recu" %}open{% endif %}>
+      <summary><i class="bi bi-eye" aria-hidden="true"></i> Voir {{ "le document" if lg.depot.fichiers|length < 2 else "les " ~ lg.depot.fichiers|length ~ " fichiers" }}</summary>
+      <div class="apercus-grands">{% for f in lg.depot.fichiers %}
+        {% if f.type == "application/pdf" %}<iframe src="/documents/fichier/{{ f.id }}" title="{{ f.nom }}" loading="lazy" class="cadre-pdf"></iframe>
+        {% else %}<a href="/documents/fichier/{{ f.id }}" target="_blank" rel="noopener"><img src="/documents/fichier/{{ f.id }}" alt="Document déposé : {{ f.nom }}" loading="lazy" class="image-depot"></a>{% endif %}
+      {% endfor %}</div>
+    </details>
     {% endif %}
     <div class="d-flex flex-wrap gap-2 mt-1">
       {% if lg.depot and traiter[lg.cle] and lg.statut in ("recu", "rendu", "refaire") %}

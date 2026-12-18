@@ -104,6 +104,7 @@ class Saisie:
     heure: str
     lieu: str
     reponse: str
+    important: bool = False
 
 
 def verifier_saisie(s: Saisie) -> None:
@@ -150,7 +151,7 @@ def publier(db: Session, auteur: Utilisateur, s: Saisie, fichiers: list[tuple[st
     pub = Publication(type=s.type, titre=s.titre.strip()[:160], texte=s.texte.strip()[:mise_en_forme.TAILLE_MAX], classe_id=s.classe_id,
                       date_evenement=s.date_evenement if s.type == "evenement" else None,
                       heure=s.heure[:20] if s.type == "evenement" else "", lieu=s.lieu[:120] if s.type == "evenement" else "",
-                      reponse=s.reponse, auteur_id=auteur.id, auteur_nom=auteur.nom + fonction)
+                      reponse=s.reponse, important=s.important, auteur_id=auteur.id, auteur_nom=auteur.nom + fonction)
     db.add(pub)
     db.flush()
     crees = _ajouter_photos(db, pub, fichiers)
@@ -193,6 +194,7 @@ def modifier(db: Session, u: Utilisateur, pub: Publication, s: Saisie, fichiers:
         pub.date_evenement, pub.heure, pub.lieu = s.date_evenement, s.heure[:20], s.lieu[:120]
     if s.reponse != pub.reponse:
         pub.reponse = s.reponse
+    pub.important = s.important
     a_effacer = []
     for ph in list(pub.photos):
         if ph.id in photos_a_retirer:
@@ -215,17 +217,24 @@ def supprimer(db: Session, u: Utilisateur, pub: Publication) -> list[str]:
 
 # ---------------------------------------------------------------- réponses des familles
 
-def repondre(db: Session, parent: Utilisateur, pub: Publication, oui: bool) -> None:
+def repondre(db: Session, parent: Utilisateur, pub: Publication, choix: str) -> None:
+    """choix : « oui » (j'ai lu / je participe / je suis ok), « refus » (je ne participe pas) ou « non » (annuler)."""
     if not parent.famille_id:
         raise Refus("Réservé aux familles.")
     if not peut_voir(db, parent, pub) or pub.reponse == "aucune":
         raise Refus("Pas de réponse possible ici.")
     if pub.classe_id and pub.classe_id not in classes_de_la_famille(db, parent.famille_id):
         raise Refus("Cette publication ne concerne pas votre famille.")
+    if choix == "refus" and pub.reponse not in ("participe", "dispo"):
+        raise Refus("Pas de réponse « non » possible ici.")
     r = db.get(Reponse, (pub.id, parent.famille_id))
-    if oui and not r:
-        db.add(Reponse(publication_id=pub.id, famille_id=parent.famille_id, auteur_id=parent.id))
-    elif not oui and r:
+    if choix in ("oui", "refus"):
+        participe = choix == "oui"
+        if r:
+            r.participe, r.auteur_id, r.le = participe, parent.id, maintenant()
+        else:
+            db.add(Reponse(publication_id=pub.id, famille_id=parent.famille_id, auteur_id=parent.id, participe=participe))
+    elif r:
         db.delete(r)
 
 
@@ -236,11 +245,15 @@ def reponse_famille(db: Session, pub: Publication, famille_id: int | None) -> Re
 @dataclass
 class Bilan:
     destinataires: list[Famille]
-    ont_repondu: list[Famille]
+    ont_repondu: list[Famille]  # toutes celles qui ont répondu, « non » compris
     sans_reponse: list[Famille]
+    participent: list[Famille]
+    ne_participent_pas: list[Famille]
 
 
 def bilan(db: Session, pub: Publication) -> Bilan:
     dest = familles_destinataires(db, pub)
     ids = {r.famille_id for r in pub.reponses}
-    return Bilan(dest, [f for f in dest if f.id in ids], [f for f in dest if f.id not in ids])
+    non = {r.famille_id for r in pub.reponses if not r.participe}
+    return Bilan(dest, [f for f in dest if f.id in ids], [f for f in dest if f.id not in ids],
+                 [f for f in dest if f.id in ids and f.id not in non], [f for f in dest if f.id in non])

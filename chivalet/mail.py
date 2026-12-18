@@ -44,7 +44,7 @@ def _envoyer_smtp(m: Mail) -> None:
     msg = EmailMessage()
     msg["From"] = formataddr((r.nom_appli, r.mail_expediteur))
     msg["To"] = m.destinataire
-    msg["Subject"] = m.sujet
+    msg["Subject"] = " ".join(m.sujet.split())  # une seule ligne : jamais d'en-tête supplémentaire
     msg["Message-ID"] = make_msgid(domain=r.mail_expediteur.split("@")[-1])
     msg.set_content(m.corps + "\n\n-- \n" + r.nom_appli + " · " + r.url_publique + "\n")
     contexte = ssl.create_default_context()

@@ -346,12 +346,14 @@ def test_fiche_famille_et_suppression(nav):
 def test_parent_ne_modifie_que_contact_et_droit_image(nav):
     claire = nav()
     claire.connexion("claire.martin@exemple.fr")
-    claire.post("/parent/famille", {"contact_urgence": "Papi 06 22", "droit_image": "refuse", "nom": "Pirate"})
+    claire.post("/parent/famille", {"contact_nom[]": ["Papi", "Voisine"], "contact_lien[]": ["Grand-père", ""],
+                                    "contact_tel[]": ["06 22 22 22 22", "06 33 33 33 33"], "droit_image": "refuse", "nom": "Pirate"})
     from chivalet.models import Famille
 
     with session_db() as db:
         f = db.get(Famille, 1)
-        assert f.contact_urgence == "Papi 06 22" and f.droit_image == "refuse" and f.nom == "Martin"
+        assert [(c.nom, c.telephone) for c in f.contacts] == [("Papi", "06 22 22 22 22"), ("Voisine", "06 33 33 33 33")]
+        assert f.droit_image == "refuse" and f.nom == "Martin"
 
 
 def test_doublon_signale(nav):

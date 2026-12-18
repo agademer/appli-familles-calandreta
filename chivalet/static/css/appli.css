@@ -8,7 +8,7 @@
 :root{
   --fond:#FAF8F5;--surface:#FFFFFF;--bordure:#ECE8E2;--encre:#26232B;--encre-douce:#5C5864;
   --rouge:#E64236;--action:#D2352A;--action-fonce:#B4271E;--jaune:#F8CA0F;--turquoise:#3EE8B7;--violet:#AC61A3;--bleu:#6EC1E4;
-  --rouge-pale:#FDE9E7;--rouge-texte:#B4271E;--jaune-pale:#FEF4CC;--jaune-texte:#7A5C00;--vert-pale:#DDF8EF;--vert-texte:#0D6B4F;
+  --orange-pale:#FDE8D3;--orange-texte:#8A4A00;--rouge-pale:#FDE9E7;--rouge-texte:#B4271E;--jaune-pale:#FEF4CC;--jaune-texte:#7A5C00;--vert-pale:#DDF8EF;--vert-texte:#0D6B4F;
   --gris-pale:#EFEDF1;--violet-pale:#F6E9F4;--violet-texte:#7E3C76;--bleu-pale:#E3F3FA;--bleu-texte:#155E7E;
   --bs-body-bg:var(--fond);--bs-body-color:var(--encre);--bs-secondary-color:var(--encre-douce);--bs-border-color:var(--bordure);
   --bs-body-font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bs-body-font-size:1rem;
@@ -56,9 +56,15 @@ main{padding-top:1.25rem;padding-bottom:3rem}
 .p-attente{background:var(--gris-pale);color:var(--encre-douce)}
 .p-recu{background:var(--jaune-pale);color:var(--jaune-texte)}
 .p-valide{background:var(--vert-pale);color:var(--vert-texte)}
-.p-refaire{background:var(--rouge-pale);color:var(--rouge-texte)}
 .p-classe{background:var(--violet-pale);color:var(--violet-texte)}
 .p-info{background:var(--bleu-pale);color:var(--bleu-texte)}
+/* statuts des documents : une couleur par statut (palette de l'école) */
+.p-retard{background:#FBD5D1;color:#8E1F17;box-shadow:inset 0 0 0 1px #E64236}
+.p-rendu{background:var(--bleu-pale);color:var(--bleu-texte)}
+.p-refaire{background:var(--orange-pale);color:var(--orange-texte)}
+.p-important{background:var(--action);color:#fff}
+.legende{display:flex;flex-wrap:wrap;gap:.35rem .9rem;align-items:center;font-size:.8rem;color:var(--encre-douce);margin:.5rem 0 1rem}
+.legende .pastille{margin-right:.25rem}
 
 .alerte-perso{border-radius:1rem;border:0}
 .alert-success{background:var(--vert-pale);color:var(--vert-texte)}
@@ -69,7 +75,7 @@ main{padding-top:1.25rem;padding-bottom:3rem}
 .petit{font-size:.875rem}
 .doux{color:var(--encre-douce)}
 .page-connexion{max-width:440px;margin:2rem auto}
-.page-connexion .logo{width:72px;height:72px;border-radius:18px}
+.page-connexion .logo{width:96px;height:96px;border-radius:0}
 .ligne-enfant{background:var(--gris-pale);border-radius:.75rem;padding:.75rem;margin-bottom:.5rem}
 .pied{font-size:.8rem;color:var(--encre-douce);text-align:center;padding:1rem}
 .pied a{color:var(--encre-douce)}
@@ -77,7 +83,7 @@ details>summary{cursor:pointer;font-weight:600;color:var(--action)}
 
 @media (prefers-color-scheme:dark){
   :root{--fond:#17161B;--surface:#222128;--bordure:#34323B;--encre:#F2F0F5;--encre-douce:#B9B6C1;--action:#FF7A70;--action-fonce:#F0564B;
-    --rouge:#C9372D;--rouge-pale:#3B2220;--rouge-texte:#FF8F86;--jaune-pale:#3A3213;--jaune-texte:#F8D54A;--vert-pale:#15372D;--vert-texte:#5FEDC4;
+    --rouge:#C9372D;--orange-pale:#43301A;--orange-texte:#FFB866;--rouge-pale:#3B2220;--rouge-texte:#FF8F86;--jaune-pale:#3A3213;--jaune-texte:#F8D54A;--vert-pale:#15372D;--vert-texte:#5FEDC4;
     --gris-pale:#2D2B33;--violet-pale:#33222F;--violet-texte:#E3A8DA;--bleu-pale:#16303B;--bleu-texte:#8FD3F0;
     --bs-body-bg:var(--fond);--bs-body-color:var(--encre);--bs-emphasis-color:var(--encre);--bs-tertiary-bg:var(--surface);color-scheme:dark}
   .card,.form-control,.form-select,.modal-content,.list-group-item{background-color:var(--surface);color:var(--encre)}
@@ -136,3 +142,50 @@ details>summary.btn::-webkit-details-marker{display:none}
 .texte-riche table{margin:0 0 .6em;max-width:100%}
 .texte-riche h1,.texte-riche h2,.texte-riche h3,.texte-riche h4,.texte-riche h5,.texte-riche h6{margin:.4em 0}
 .texte-riche th h1,.texte-riche th h2,.texte-riche th h3,.texte-riche th h4,.texte-riche td h4{margin:.2em 0}
+
+/* logo repris de l'outil heures_asso : mascotte + « Calandreta Dau Chivalet » (a rose, e turquoise, le reste violet).
+   Sur la barre claire les couleurs sont un peu foncées pour rester lisibles ; en thème sombre, ce sont celles d'origine. */
+.barre .navbar-brand{padding:.2rem 0;margin-right:1rem}
+.barre .navbar-brand img{width:36px;height:36px;border-radius:0}
+.marque{display:flex;flex-direction:column;line-height:1.15}
+.logotype{font-family:"Open Sans",Nunito,Inter,sans-serif;font-weight:700;font-size:.8rem;color:#9a4f93}
+.logotype .la{color:#e8505b}.logotype .le{color:#12a67f}
+.nom-appli{font-family:Nunito,Inter,sans-serif;font-weight:800;font-size:1.05rem;color:var(--encre)}
+@media (prefers-color-scheme:dark){.logotype{color:#d49be3}.logotype .la{color:#ff7a85}.logotype .le{color:#3ee8b7}}
+
+/* accueil des familles par enfant */
+.puces-enfants{display:flex;flex-wrap:wrap;gap:.5rem;margin:-.25rem 0 1rem}
+.puces-enfants a{border:1px solid var(--bordure);background:var(--surface);border-radius:999px;padding:.25rem .8rem;font-weight:600;text-decoration:none;color:var(--encre)}
+.puces-enfants a:hover{border-color:var(--action);color:var(--action)}
+.bloc-enfant{border-left:.4rem solid var(--violet);border-radius:1rem}
+.bloc-enfant h2{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.bloc-famille{border-left:.4rem solid var(--turquoise);border-radius:1rem}
+.rang-titre{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--encre-douce);font-weight:700;margin:.75rem 0 .25rem}
+.alerte-importante{background:var(--rouge-pale);border:2px solid var(--action);border-radius:1rem;padding:.75rem 1rem;margin-bottom:1rem}
+.alerte-importante h2{color:var(--rouge-texte);font-size:1.05rem;margin:0 0 .35rem}
+.a-traiter .list-group-item{border-left:.35rem solid var(--action)}
+.tuile-calme .chiffre{opacity:.55}.tuile-calme{opacity:.85}
+
+/* aperçu des documents déposés */
+.apercus{display:flex;flex-wrap:wrap;gap:.6rem}
+.apercu{display:flex;flex-direction:column;gap:.2rem;width:9rem;text-decoration:none;color:inherit;border:1px solid var(--bordure);border-radius:.75rem;padding:.4rem;background:var(--surface)}
+.apercu img{width:100%;height:7rem;object-fit:cover;border-radius:.5rem}
+.apercu small,.apercu span{font-size:.75rem;color:var(--encre-douce);overflow-wrap:anywhere}
+.apercu-pdf{align-items:center;justify-content:center;text-align:center;min-height:9rem}
+.apercu-pdf i{font-size:2.5rem;color:var(--action)}
+.commentaire-depot{background:var(--gris-pale);border-radius:.75rem;padding:.5rem .75rem;font-size:.9rem}
+
+/* Se repérer */
+.icone-guide{flex:none;width:3rem;height:3rem;border-radius:.9rem;background:var(--violet-pale);color:var(--violet-texte);display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+
+/* aperçu intégré d'un document déposé (suivi) */
+.voir-document>summary{font-weight:600;color:var(--action);margin:.25rem 0}
+.apercus-grands{display:flex;flex-wrap:wrap;gap:.75rem;margin:.5rem 0}
+.image-depot{max-width:100%;max-height:28rem;border:1px solid var(--bordure);border-radius:.75rem;background:#fff}
+.cadre-pdf{width:100%;min-height:30rem;border:1px solid var(--bordure);border-radius:.75rem;background:#fff}
+
+/* raccourcis (ancres) : la barre du haut est collée à l'écran, la cible doit s'arrêter dessous */
+html{scroll-padding-top:5rem}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.bloc-enfant:target,.bloc-famille:target,.carte-pub:target{outline:3px solid var(--action);outline-offset:3px}
+.puces-enfants a:focus-visible{outline:2px solid var(--action);outline-offset:2px}

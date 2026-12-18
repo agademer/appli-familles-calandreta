@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% from "partials/statut.html" import pastille %}
+{% from "partials/statut.html" import pastille, legende %}
 {% block titre %}Tableau des documents{% endblock %}
 {% block contenu %}
 <p class="mb-2"><a href="/documents">← Documents</a></p>
 <h1 class="mb-3">Familles × demandes <span class="doux fs-6">{{ annee }}</span></h1>
+{{ legende(moi) }}
 <form method="get" class="d-flex gap-2 mb-3"><input type="hidden" name="annee" value="{{ annee }}">
   <label class="visually-hidden" for="classe">Classe</label>
   <select class="form-select form-select-sm w-auto" id="classe" name="classe" data-envoi-auto><option value="">Toutes les classes</option>

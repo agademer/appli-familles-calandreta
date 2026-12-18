@@ -1,0 +1,18 @@
+{# Boutons de réponse d'une famille. Utilisation : {% from "partials/reponse.html" import reponse_famille %} {{ reponse_famille(p, rep, csrf, retour) }} #}
+{% macro reponse_famille(p, rep, csrf, retour) -%}
+<form method="post" action="/nouvelles/{{ p.id }}/repondre" class="d-inline-flex flex-wrap align-items-center gap-1">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="retour" value="{{ retour }}">
+  {% if rep and rep.participe %}
+    <span class="pastille p-valide"><i class="bi bi-check2" aria-hidden="true"></i> {{ "Lu" if p.reponse == "lu" else "Vous avez répondu « Ok/Disponible »" if p.reponse == "dispo" else "Vous participez" }}</span>
+    {% if p.reponse != "lu" %}<button class="btn btn-sm btn-link" name="reponse" value="non" type="submit">Annuler</button>
+    <button class="btn btn-sm btn-link" name="reponse" value="refus" type="submit">{{ "Finalement pas disponible" if p.reponse == "dispo" else "Finalement, je ne participe pas" }}</button>{% endif %}
+  {% elif rep %}
+    <span class="pastille p-attente"><i class="bi bi-x" aria-hidden="true"></i> {{ "Vous n'êtes pas disponible" if p.reponse == "dispo" else "Vous ne participez pas" }}</span>
+    <button class="btn btn-sm btn-link" name="reponse" value="oui" type="submit">Changer : {{ "je suis disponible" if p.reponse == "dispo" else "je participe" }}</button>
+  {% else %}
+    <button class="btn btn-sm btn-primary" name="reponse" value="oui" type="submit">{{ "J'ai lu" if p.reponse == "lu" else "Je suis ok/disponible" if p.reponse == "dispo" else "Je participe" }}</button>
+    {% if p.reponse != "lu" %}<button class="btn btn-sm btn-outline-secondary" name="reponse" value="refus" type="submit">{{ "Je ne suis pas disponible" if p.reponse == "dispo" else "Je ne participe pas" }}</button>{% endif %}
+  {% endif %}
+</form>
+{%- endmacro %}

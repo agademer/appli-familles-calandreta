@@ -7,6 +7,7 @@
   {% for c in classes %}<option value="{{ c.id }}" {% if actuelle == c.id %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
 </select>
 {% endmacro %}
+{% from "partials/contacts_urgence.html" import champs_contacts %}
 {% block contenu %}
 <p class="mb-1"><a href="/bureau/familles">← Familles</a></p>
 <h1 class="mb-3">Famille {{ famille.nom }}</h1>
@@ -78,7 +79,7 @@
       <form method="post" action="/bureau/familles/{{ famille.id }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="mb-2"><label class="form-label" for="nom">Nom de la famille</label><input class="form-control" id="nom" name="nom" value="{{ famille.nom }}" required maxlength="120"></div>
-        <div class="mb-2"><label class="form-label" for="cu">Contact d'urgence</label><input class="form-control" id="cu" name="contact_urgence" value="{{ famille.contact_urgence }}" maxlength="200"></div>
+        {{ champs_contacts(famille) }}
         <div class="mb-3"><label class="form-label" for="di">Droit à l'image</label>
           <select class="form-select" id="di" name="droit_image">
             <option value="" {% if not famille.droit_image %}selected{% endif %}>Pas encore répondu</option>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#E64236">
   <title>{% block titre %}{{ nom_appli }}{% endblock %} · {{ nom_appli }}</title>
-  <link rel="icon" href="/static/icones/favicon-32.png">
+  <link rel="icon" href="/static/icones/logo-ane-32.png">
   <link rel="apple-touch-icon" href="/static/icones/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
@@ -16,7 +16,10 @@
 {% if moi %}
 <nav class="navbar navbar-expand-xl barre sticky-top">
   <div class="container-xl">
-    <a class="navbar-brand" href="/"><img src="/static/icones/icone-192.png" alt=""> {{ nom_appli }}</a>
+    {# Logotype « Calandreta Dau Chivalet » repris de l'outil heures_asso : a en rose, e en turquoise, le reste en violet #}
+    {% macro logotype(t) -%}{% for c in t %}{% if c in "aà" %}<span class="la">{{ c }}</span>{% elif c in "eé" %}<span class="le">{{ c }}</span>{% else %}{{ c }}{% endif %}{% endfor %}{%- endmacro %}
+    <a class="navbar-brand" href="/"><img src="/static/icones/logo-ane-192.png" alt="" width="32" height="32">
+      <span class="marque"><span class="logotype" aria-hidden="true">{{ logotype("Calandreta Dau Chivalet") }}</span><span class="nom-appli">{{ nom_appli }}<span class="visually-hidden"> · Calandreta Dau Chivalet</span></span></span></a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menu">
       <span class="navbar-toggler-icon"></span>
     </button>
@@ -30,33 +33,39 @@
           {{ lien("/documents", "Documents", "folder2-open") }}
           {{ lien("/nouvelles", "Las novèlas", "newspaper") }}
           {{ lien("/agenda", "Agenda", "calendar3") }}
+          {{ lien("/reperes", "Se repérer", "compass") }}
           {{ lien("/parent/famille", "Ma famille", "people") }}
         {% elif espace == "bureau" %}
           {{ lien("/bureau", "Tableau de bord", "speedometer2", True) }}
+          {{ lien("/bureau/familles", "Familles", "people") }}
+          {{ lien("/bureau/inscriptions", "Inscriptions", "person-plus") }}
           {{ lien("/documents", "Documents", "folder2-open") }}
           {{ lien("/nouvelles", "Novèlas", "newspaper") }}
-          {% set gestion = request.url.path.startswith("/bureau/") %}
+          {{ lien("/reperes", "Se repérer", "compass") }}
+          {{ lien("/equipe", "Équipe", "person-badge") }}
+          {% set plus = request.url.path.startswith(("/bureau/invitations", "/bureau/classes", "/bureau/mails", "/agenda")) %}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {% if gestion %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-people" aria-hidden="true"></i> Familhas</a>
+            <a class="nav-link dropdown-toggle {% if plus %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots" aria-hidden="true"></i> Plus</a>
             <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/bureau/familles">Familles</a></li>
-              <li><a class="dropdown-item" href="/bureau/inscriptions">Inscriptions à valider</a></li>
+              <li><a class="dropdown-item" href="/agenda">Agenda</a></li>
               <li><a class="dropdown-item" href="/bureau/invitations">Invitations</a></li>
               <li><a class="dropdown-item" href="/bureau/classes">Classes</a></li>
+              <li><a class="dropdown-item" href="/bureau/mails">Mails envoyés</a></li>
             </ul>
           </li>
-          {{ lien("/equipe", "Équipe", "person-badge") }}
         {% elif espace == "direction" %}
           {{ lien("/direction", "Direction", "shield-check", True) }}
           {{ lien("/documents", "Documents", "folder2-open") }}
           {{ lien("/nouvelles", "Novèlas", "newspaper") }}
           {{ lien("/agenda", "Agenda", "calendar3") }}
+          {{ lien("/reperes", "Se repérer", "compass") }}
           {{ lien("/equipe", "Équipe", "person-badge") }}
         {% elif espace == "enseignant" %}
           {{ lien("/enseignant", "Escolans", "backpack") }}
           {{ lien("/documents", "Documents", "folder2-open") }}
           {{ lien("/nouvelles", "Novèlas", "newspaper") }}
           {{ lien("/agenda", "Agenda", "calendar3") }}
+          {{ lien("/reperes", "Se repérer", "compass") }}
         {% endif %}
       </ul>
       <div class="d-flex flex-wrap flex-xl-nowrap align-items-center gap-2 py-2 py-xl-0">
