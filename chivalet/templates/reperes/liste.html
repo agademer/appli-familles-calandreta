@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titre %}Se repérer{% endblock %}
+{% block contenu %}
+{% macro icone(g) %}{% if g.type == "application/pdf" %}file-earmark-pdf{% elif g.type.startswith("image/") %}file-earmark-image{% elif "spreadsheet" in g.type %}file-earmark-spreadsheet{% else %}file-earmark-text{% endif %}{% endmacro %}
+<h1 class="mb-1">Se repérer</h1>
+<p class="doux">Les guides et documents d'accueil de l'école : livret d'accueil, plan, règlement, cantine… Tout ce qu'il faut pour s'y retrouver, au même endroit.</p>
+{% if erreur %}<div class="alert alert-danger alerte-perso" role="alert">{{ erreur }}</div>{% endif %}
+{% if peut_ajouter %}
+<details class="card mb-4" {% if erreur %}open{% endif %}><summary class="card-body"><i class="bi bi-plus-circle" aria-hidden="true"></i> Ajouter un guide</summary>
+  <form method="post" action="/reperes" enctype="multipart/form-data" class="card-body pt-0">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="row g-2 mb-2">
+      <div class="col-md-7"><label class="form-label" for="titre">Titre</label><input class="form-control" id="titre" name="titre" required maxlength="160" value="{{ (valeurs or {}).get('titre', '') }}" placeholder="Livret d'accueil 2026-2027"></div>
+      <div class="col-md-5"><label class="form-label" for="rubrique">Rubrique</label>
+        <input class="form-control" id="rubrique" name="rubrique" list="rubriques" maxlength="60" value="{{ (valeurs or {}).get('rubrique', '') }}" placeholder="Bien démarrer">
+        <datalist id="rubriques">{% for r in RUBRIQUES %}<option value="{{ r }}">{% endfor %}</datalist></div>
+    </div>
+    <div class="mb-2"><label class="form-label" for="description">Description <span class="doux petit">(facultatif)</span></label><input class="form-control" id="description" name="description" maxlength="500" value="{{ (valeurs or {}).get('description', '') }}" placeholder="Une phrase pour dire à quoi sert ce document"></div>
+    <div class="row g-2 mb-3">
+      <div class="col-md-5"><label class="form-label" for="destinataires">Pour qui ?</label>
+        <select class="form-select" id="destinataires" name="destinataires">
+          {% for c in destinations %}<option value="{{ c.id if c else '' }}">{{ ("Classe " ~ c.nom) if c else "Toute l'école" }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-7"><label class="form-label" for="fichier">Fichier <span class="doux petit">(PDF, Word, LibreOffice, Excel ou image, 10 Mo au plus)</span></label>
+        <input class="form-control" type="file" id="fichier" name="fichier" required accept=".pdf,.docx,.odt,.xlsx,.ods,.jpg,.jpeg,.png"></div>
+    </div>
+    <button class="btn btn-primary" type="submit">Ajouter</button>
+  </form>
+</details>
+{% endif %}
+{% for rubrique, guides in groupes.items() %}
+<section class="mb-4">
+  <h2 class="h4 mb-2">{{ rubrique }}</h2>
+  <div class="row g-3">
+    {% for g in guides %}
+    <div class="col-md-6"><div class="card h-100"><div class="card-body d-flex gap-3">
+      <div class="icone-guide" aria-hidden="true"><i class="bi bi-{{ icone(g) }}"></i></div>
+      <div class="flex-grow-1">
+        <h3 class="mb-1">{{ g.titre }}</h3>
+        {% if g.description %}<p class="petit doux mb-2">{{ g.description }}</p>{% endif %}
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="pastille p-attente">{{ g.classe.nom if g.classe else "Toute l'école" }}</span>
+          <span class="petit doux">{{ (g.taille / 1024)|round|int }} Ko · ajouté le {{ g.cree_le|date_fr }}</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <a class="btn btn-sm btn-primary" href="/reperes/{{ g.id }}/fichier" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Ouvrir</a>
+          {% if gerer_tout %}<form method="post" action="/reperes/{{ g.id }}/supprimer"><input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit" data-confirmer="Retirer « {{ g.titre }} » ?">Retirer</button></form>{% endif %}
+        </div>
+      </div>
+    </div></div></div>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<div class="card"><div class="card-body doux"><strong>Rien pour l'instant.</strong> {% if peut_ajouter %}Ajoutez le premier guide avec le bouton ci-dessus.{% else %}Le bureau y déposera bientôt les guides d'accueil de l'école.{% endif %}</div></div>
+{% endfor %}
+{% endblock %}

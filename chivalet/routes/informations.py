@@ -11,7 +11,7 @@ from .. import informations as info
 from .. import mise_en_forme, photos
 from ..models import REPONSES, TYPES_PUBLICATION, Notification, Photo, Publication
 from ..services import Refus
-from ..web import Contexte, connecte, fichiers, formulaire, liste, page, rediriger, texte
+from ..web import Contexte, chemin_interne, connecte, fichiers, formulaire, liste, page, rediriger, texte
 
 routeur = APIRouter()
 PAR_PAGE = 20
@@ -52,6 +52,7 @@ def _lire_saisie(f: dict) -> info.Saisie:
         heure=texte(f, "heure", 20),
         lieu=texte(f, "lieu", 120),
         reponse=texte(f, "reponse", 10) or "aucune",
+        important=bool(f.get("important")),
     )
 
 
@@ -88,14 +89,12 @@ async def repondre(pid: int, request: Request, ctx: Contexte = Depends(_avec_esp
     f = await formulaire(request, ctx)
     pub = _publication(ctx, pid)
     try:
-        info.repondre(ctx.db, ctx.utilisateur, pub, texte(f, "reponse", 5) == "oui")
+        info.repondre(ctx.db, ctx.utilisateur, pub, texte(f, "reponse", 5))
         ctx.db.commit()
     except Refus as e:
         ctx.db.rollback()
         return rediriger(f"/nouvelles/{pid}", str(e), "erreur")
-    retour = texte(f, "retour", 40)
-    return rediriger(retour if retour.startswith("/") and not retour.startswith("//") else f"/nouvelles/{pid}",
-                     "Réponse enregistrée.")
+    return rediriger(chemin_interne(texte(f, "retour", 60), f"/nouvelles/{pid}"), "Réponse enregistrée.")
 
 
 # ---------------------------------------------------------------- publier
@@ -144,7 +143,7 @@ def modifier_formulaire(pid: int, request: Request, ctx: Contexte = Depends(_ave
     if not info.peut_gerer(ctx.utilisateur, pub):
         raise HTTPException(403)
     v = {"type": pub.type, "titre": pub.titre, "texte": pub.texte, "date_evenement": pub.date_evenement.isoformat() if pub.date_evenement else "",
-         "heure": pub.heure, "lieu": pub.lieu, "reponse": pub.reponse}
+         "heure": pub.heure, "lieu": pub.lieu, "reponse": pub.reponse, "important": "1" if pub.important else ""}
     return _formulaire_publier(request, ctx, pub=pub, valeurs=v)
 
 

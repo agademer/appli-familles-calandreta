@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from .. import mail, services
 from ..models import Invitation, Journal, Utilisateur, maintenant
 from ..services import Refus
-from ..web import Contexte, exige, formulaire, page, rediriger, texte
+from ..web import Contexte, exige, formulaire, liste, page, rediriger, texte
 
 routeur = APIRouter(prefix="/parent")
 parent = exige("parent")
@@ -22,35 +22,60 @@ def _demandes_accueil(ctx: Contexte) -> list[Utilisateur]:
 
 @routeur.get("")
 def accueil(request: Request, ctx: Contexte = Depends(parent)) -> Response:
+    """Accueil d'une famille : d'abord l'important, puis une partie par enfant, puis ce qui concerne toute la famille."""
     from datetime import date
 
+    from .. import documents as doc
     from .. import informations as info
-    from ..models import Publication
+    from ..models import Publication, annee_scolaire
 
     db, u = ctx.db, ctx.utilisateur
+    aujourdhui = date.today()
     visibles = info.filtre_visibles(db, u, "parent")
     pubs = db.scalars(select(Publication).where(visibles).order_by(Publication.cree_le.desc()).limit(5)).all()
+    recentes = db.scalars(select(Publication).where(visibles, Publication.cree_le >= maintenant() - timedelta(days=60))
+                          .order_by(Publication.cree_le.desc())).all()
     a_venir = db.scalars(select(Publication).where(visibles, Publication.type == "evenement",
-                                                   Publication.date_evenement >= date.today())
-                         .order_by(Publication.date_evenement).limit(3)).all()
-    reponses = {p.id: info.reponse_famille(db, p, u.famille_id) for p in [*pubs, *a_venir]}
-    # à répondre : publications récentes qui demandent une réponse et n'en ont pas encore
-    a_repondre = db.scalars(select(Publication).where(visibles, Publication.reponse != "aucune",
-                                                      Publication.cree_le >= maintenant() - timedelta(days=60))
-                            .order_by(Publication.cree_le.desc())).all()
-    a_repondre = [p for p in a_repondre if not info.reponse_famille(db, p, u.famille_id)
-                  and not (p.date_evenement and p.date_evenement < date.today())]
-    from .. import documents as doc
-    from ..models import annee_scolaire
+                                                   Publication.date_evenement >= aujourdhui)
+                         .order_by(Publication.date_evenement).limit(30)).all()
+    tous = {p.id: p for p in [*pubs, *recentes, *a_venir]}.values()
+    reponses = {p.id: info.reponse_famille(db, p, u.famille_id) for p in tous}
 
-    docs_a_faire = []
+    def passee(p: Publication) -> bool:
+        return bool(p.date_evenement and p.date_evenement < aujourdhui)
+
+    # infos très importantes : visibles tant qu'une réponse est attendue, sinon 30 jours
+    importantes = [p for p in recentes if p.important and not passee(p)
+                   and (not reponses[p.id] if p.reponse != "aucune" else p.cree_le >= maintenant() - timedelta(days=30))]
+    ids_importants = {p.id for p in importantes}
+    a_repondre = [p for p in recentes if p.reponse != "aucune" and not reponses[p.id] and not passee(p)
+                  and p.id not in ids_importants]
+
+    docs = []  # (demande, ligne) : documents obligatoires restant à rendre
     for d in doc.demandes_de_la_famille(db, u.famille, annee_scolaire()):
         for lg in doc.lignes(db, d, [u.famille]):
             if lg.statut in ("attente", "retard", "refaire"):
-                docs_a_faire.append((d, lg))
-    docs_a_faire.sort(key=lambda x: ({"refaire": 0, "retard": 1}.get(x[1].statut, 2), x[0].date_limite))
-    return page(request, ctx, "parent/accueil.html", famille=u.famille, demandes=_demandes_accueil(ctx),
-                pubs=pubs, a_venir=a_venir, reponses=reponses, a_repondre=a_repondre, docs_a_faire=docs_a_faire)
+                docs.append((d, lg))
+    docs.sort(key=lambda x: ({"refaire": 0, "retard": 1}.get(x[1].statut, 2), x[0].date_limite))
+
+    enfants = [e for e in u.famille.enfants if not e.ancien_eleve]
+    par_enfant = []
+    for e in enfants:
+        par_enfant.append({
+            "enfant": e,
+            "docs": [(d, lg) for d, lg in docs if lg.enfant and lg.enfant.id == e.id],
+            "a_repondre": [p for p in a_repondre if p.classe_id and p.classe_id == e.classe_id],
+            "a_venir": [p for p in a_venir if p.classe_id and p.classe_id == e.classe_id and p.id not in ids_importants][:3],
+        })
+    famille_bloc = {
+        "docs": [(d, lg) for d, lg in docs if not lg.enfant],
+        "a_repondre": [p for p in a_repondre if not p.classe_id],
+        "a_venir": [p for p in a_venir if not p.classe_id and p.id not in ids_importants][:3],
+    }
+    nb_urgents = sum(1 for _, lg in docs if lg.statut in ("retard", "refaire"))
+    return page(request, ctx, "parent/accueil.html", famille=u.famille, demandes=_demandes_accueil(ctx), pubs=pubs,
+                reponses=reponses, importantes=importantes, par_enfant=par_enfant, famille_bloc=famille_bloc,
+                nb_urgents=nb_urgents)
 
 
 @routeur.get("/famille")
@@ -67,10 +92,14 @@ def ma_famille(request: Request, ctx: Contexte = Depends(parent)) -> Response:
 async def enregistrer_famille(request: Request, ctx: Contexte = Depends(parent)) -> Response:
     f = await formulaire(request, ctx)
     fam = ctx.utilisateur.famille
-    fam.contact_urgence = texte(f, "contact_urgence", 200)
+    try:
+        lignes = services.lire_contacts(liste(f, "contact_nom[]"), liste(f, "contact_lien[]"), liste(f, "contact_tel[]"))
+    except Refus as e:
+        return rediriger("/parent/famille", str(e), "erreur")
+    services.enregistrer_contacts(ctx.db, fam, lignes)
     di = texte(f, "droit_image", 10)
     fam.droit_image = di if di in ("autorise", "refuse") else None
-    services.journaliser(ctx.db, ctx.utilisateur, "famille modifiée par un parent", f"{fam.nom} : contact d'urgence, droit à l'image")
+    services.journaliser(ctx.db, ctx.utilisateur, "famille modifiée par un parent", f"{fam.nom} : contacts d'urgence, droit à l'image")
     ctx.db.commit()
     return rediriger("/parent/famille", "Enregistré.")
 

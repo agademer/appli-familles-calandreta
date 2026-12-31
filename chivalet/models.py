@@ -51,16 +51,31 @@ class Famille(Base):
     __tablename__ = "familles"
     id: Mapped[int] = mapped_column(primary_key=True)
     nom: Mapped[str] = mapped_column(String(120))
-    contact_urgence: Mapped[str] = mapped_column(String(200), default="")
+    contact_urgence: Mapped[str] = mapped_column(String(200), default="")  # ancien champ unique, repris dans « contacts » (0004)
     droit_image: Mapped[str | None] = mapped_column(String(10), nullable=True)  # "autorise" / "refuse"
     cree_le: Mapped[datetime] = mapped_column(DateTime, default=maintenant)
 
     enfants: Mapped[list[Enfant]] = relationship(
         back_populates="famille", cascade="all, delete-orphan", order_by="Enfant.prenom"
     )
+    contacts: Mapped[list[ContactUrgence]] = relationship(
+        cascade="all, delete-orphan", order_by="ContactUrgence.ordre, ContactUrgence.id"
+    )
     parents: Mapped[list[Utilisateur]] = relationship(
         back_populates="famille", foreign_keys="Utilisateur.famille_id", order_by="Utilisateur.nom"
     )
+
+
+class ContactUrgence(Base):
+    """Une personne à prévenir en cas d'urgence (une famille peut en avoir plusieurs)."""
+
+    __tablename__ = "contacts_urgence"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    famille_id: Mapped[int] = mapped_column(ForeignKey("familles.id", ondelete="CASCADE"), index=True)
+    nom: Mapped[str] = mapped_column(String(120))
+    lien: Mapped[str] = mapped_column(String(60), default="")  # grand-mère, voisin, nounou…
+    telephone: Mapped[str] = mapped_column(String(30), default="")
+    ordre: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Enfant(Base):
@@ -87,6 +102,7 @@ class Utilisateur(Base):
     telephone: Mapped[str] = mapped_column(String(30), default="")
     fonction: Mapped[str] = mapped_column(String(80), default="")  # ex. « présidente », « trésorier »
     notifications: Mapped[str] = mapped_column(String(12), default="mail")  # mail / telephone / les_deux
+    legende_statuts: Mapped[bool] = mapped_column(Boolean, default=False)  # légende des statuts toujours affichée (sinon : au survol)
     actif: Mapped[bool] = mapped_column(Boolean, default=True)
     famille_id: Mapped[int | None] = mapped_column(ForeignKey("familles.id", ondelete="SET NULL"), nullable=True, index=True)
     # Compte qui attend l'accord d'un parent pour rejoindre une famille déjà inscrite
@@ -266,6 +282,7 @@ class Publication(Base):
     heure: Mapped[str] = mapped_column(String(20), default="")  # « 18 h 30 », texte libre
     lieu: Mapped[str] = mapped_column(String(120), default="")
     reponse: Mapped[str] = mapped_column(String(10), default="aucune")
+    important: Mapped[bool] = mapped_column(Boolean, default=False)  # info très importante : en haut de l'accueil des familles
     auteur_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="SET NULL"), nullable=True)
     auteur_nom: Mapped[str] = mapped_column(String(160), default="")  # gardé même si le compte disparaît
     cree_le: Mapped[datetime] = mapped_column(DateTime, default=maintenant, index=True)
@@ -292,13 +309,14 @@ class Photo(Base):
 
 
 class Reponse(Base):
-    """« J'ai lu » ou « Je participe » d'une famille (une seule réponse par famille)."""
+    """« J'ai lu », « Je participe » ou « Je ne participe pas » d'une famille (une seule réponse par famille)."""
 
     __tablename__ = "reponses"
     publication_id: Mapped[int] = mapped_column(ForeignKey("publications.id", ondelete="CASCADE"), primary_key=True)
     famille_id: Mapped[int] = mapped_column(ForeignKey("familles.id", ondelete="CASCADE"), primary_key=True)
     auteur_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="SET NULL"), nullable=True)
     le: Mapped[datetime] = mapped_column(DateTime, default=maintenant)
+    participe: Mapped[bool] = mapped_column(Boolean, default=True)  # False = « Je ne participe pas » / « Pas disponible »
 
     famille: Mapped[Famille] = relationship()
 
@@ -385,6 +403,7 @@ class Depot(Base):
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), nullable=True)
     statut: Mapped[str] = mapped_column(String(10))  # recu / valide / rendu / refaire
     motif: Mapped[str] = mapped_column(String(300), default="")
+    commentaire: Mapped[str] = mapped_column(String(500), default="")  # mot de la famille qui dépose
     depose_par: Mapped[str] = mapped_column(String(160), default="")
     depose_le: Mapped[datetime] = mapped_column(DateTime, default=maintenant)
     traite_par: Mapped[str] = mapped_column(String(160), default="")
@@ -407,6 +426,25 @@ class FichierDepot(Base):
     taille: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class Guide(Base):
+    """Document d'accueil « Se repérer » : guide, plan, règlement… classe_id vide = toute l'école."""
+
+    __tablename__ = "guides"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titre: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(String(500), default="")
+    rubrique: Mapped[str] = mapped_column(String(60), default="Général")
+    classe_id: Mapped[int | None] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), nullable=True, index=True)
+    fichier: Mapped[str] = mapped_column(String(80))  # nom aléatoire sur le disque
+    nom: Mapped[str] = mapped_column(String(160))  # nom d'origine
+    type: Mapped[str] = mapped_column(String(80))
+    taille: Mapped[int] = mapped_column(Integer, default=0)
+    auteur_nom: Mapped[str] = mapped_column(String(160), default="")
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=maintenant)
+
+    classe: Mapped[Classe | None] = relationship()
+
+
 class Relance(Base):
     __tablename__ = "relances"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -420,9 +458,11 @@ class Relance(Base):
 
 __all__ = [
     "Classe",
+    "ContactUrgence",
     "Demande",
     "Depot",
     "FichierDepot",
+    "Guide",
     "Relance",
     "DemandeEnseignant",
     "EnseignantClasse",

@@ -125,6 +125,37 @@ Suite de la demande 3 (commentaire d'Antoine sur l'issue #3) :
 - la politique de sécurité du navigateur (CSP) autorise les attributs `style` (`style-src-attr 'unsafe-inline'`) ;
   les feuilles de style et les scripts restent limités au site.
 
+## Version 1.3.0 : « Ma calandreta », accueil par enfant, « Se repérer », menu bureau
+
+L'appli s'affiche maintenant sous le nom **Ma calandreta** (réglage `CHIVALET_NOM` pour le changer) avec le logo de
+l'outil heures_asso : la mascotte et le logotype « Calandreta Dau Chivalet ».
+
+- **Accueil des familles par enfant.** Une partie par enfant (documents obligatoires, réponses attendues, événements de sa
+  classe) puis une partie « Pour toute la famille et l'école ». Avec plusieurs enfants, des raccourcis en haut
+  (« Lina », « Tom », « Toute la famille ») mènent à chaque partie et s'arrêtent sous la barre du haut.
+- **Informations très importantes.** Case « Information très importante » à la publication : elle passe en haut de
+  l'accueil des familles concernées, avant tout le reste, jusqu'à la réponse demandée (ou 30 jours).
+- **« Je ne participe pas ».** Une famille peut répondre non (« Je ne suis pas disponible » pour un « ok/disponible »), ou
+  changer d'avis. L'auteur voit trois listes : participent, ne participent pas, pas encore répondu.
+- **Se repérer.** Espace de guides et documents d'accueil (livret, plan, règlement…), rangés par rubrique, pour toute
+  l'école ou une classe. Le bureau et la direction les ajoutent et les retirent ; les enseignants ajoutent pour leurs
+  classes ; les familles voient ceux de l'école et de la classe de leurs enfants.
+- **Contacts d'urgence multiples.** Plusieurs contacts par famille (nom, lien, téléphone, 6 au plus), modifiables par la
+  famille et par le bureau, visibles des enseignants de la classe avec un lien pour appeler. L'ancien champ texte unique est
+  repris automatiquement par la migration.
+- **Documents.** Un mot facultatif au dépôt (jamais lisible par le bureau sur un document de santé) ; aperçu des fichiers
+  déposés pour la famille et, pour l'équipe, le document s'affiche directement dans le suivi (déplié quand il est « à
+  vérifier »). Un bandeau « Voir le suivi » apparaît quand le bureau ouvre une demande depuis l'espace parent.
+- **Statuts de documents.** Une couleur par statut ; l'explication apparaît au survol, au toucher ou au clavier. Chacun peut
+  réafficher la légende en permanence dans « Mon compte ».
+- **Bureau.** Menu visible (Familles, Inscriptions, Documents, Novèlas, Se repérer, Équipe, « Plus »), tableau de bord
+  organisé autour d'une liste « À traiter », pages d'erreur qui disent quoi faire.
+- **Sécurité.** Le retour après une action ne peut plus renvoyer hors de l'appli (`//`, `\`, adresses complètes refusés) ;
+  téléphones vérifiés ; objet des mails sur une seule ligne ; seuls les fichiers déposés peuvent s'afficher dans un cadre
+  de l'appli (aperçu).
+- **Migrations** `0004` (importance, réponses « non », commentaire de dépôt, guides, contacts d'urgence) et `0005`
+  (réglage de la légende), appliquées toutes seules au démarrage.
+
 ## Sécurité, en bref
 
 Contrôles faits par le serveur (pas seulement par les écrans) ; mots de passe chiffrés (scrypt) ; sessions côté serveur
@@ -137,7 +168,7 @@ Détails et tests : `docs/notice-developpeur.md`.
 
 | Dossier ou fichier | Contenu |
 | --- | --- |
-| `chivalet/` | L'appli : `models.py` (tables), `services.py` (règles et contrôles), `routes/` (pages), `templates/` (écrans), `static/` (styles, icônes, polices, Bootstrap) |
+| `chivalet/` | L'appli : `models.py` (tables), `services.py` (règles et contrôles), `informations.py`, `documents.py`, `reperes.py` (règles par domaine), `routes/` (pages), `templates/` (écrans), `static/` (styles, icônes, polices, Bootstrap) |
 | `chivalet/migrations/` | Évolutions de la base (Alembic), appliquées toutes seules au démarrage |
 | `tests/` | Tests automatiques : `python -m pytest` |
 | `docs/` | Plan des livrables, mise en ligne sur Alwaysdata, notice développeur |

@@ -1,0 +1,23 @@
+{# Contacts en cas d'urgence. champs_contacts(famille) : formulaire (lignes + bouton « Ajouter ») ; liste_contacts(famille) : affichage #}
+{% macro ligne_contact(c=None) -%}
+<div class="ligne-contact row g-2 align-items-end mb-3 pb-2 border-bottom">
+  <div class="col-12"><label class="form-label petit mb-0">Nom</label><input class="form-control" name="contact_nom[]" maxlength="120" value="{{ c.nom if c else '' }}" placeholder="Nom et prénom" autocomplete="off"></div>
+  <div class="col-6"><label class="form-label petit mb-0">Lien</label><input class="form-control" name="contact_lien[]" maxlength="60" value="{{ c.lien if c else '' }}" placeholder="Grand-mère, voisin…" autocomplete="off"></div>
+  <div class="col-6"><label class="form-label petit mb-0">Téléphone</label><input class="form-control" name="contact_tel[]" maxlength="30" inputmode="tel" value="{{ c.telephone if c else '' }}" placeholder="06 00 00 00 00" autocomplete="off"></div>
+  <div class="col-12 text-end"><button class="btn btn-sm btn-outline-secondary" type="button" data-retirer-contact><i class="bi bi-trash" aria-hidden="true"></i> Retirer</button></div>
+</div>
+{%- endmacro %}
+{% macro champs_contacts(famille) -%}
+<fieldset class="mb-3">
+  <legend class="form-label fs-6">Contacts en cas d'urgence <span class="doux petit">(plusieurs possibles, dans l'ordre où on les appelle)</span></legend>
+  <div id="contacts-urgence">
+    {% for c in famille.contacts %}{{ ligne_contact(c) }}{% endfor %}
+    {% if not famille.contacts %}{{ ligne_contact() }}{% endif %}
+  </div>
+  <template id="modele-contact">{{ ligne_contact() }}</template>
+  <button class="btn btn-sm btn-outline-primary" type="button" data-ajouter-contact="modele-contact" data-dans="contacts-urgence"><i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter un contact</button>
+</fieldset>
+{%- endmacro %}
+{% macro liste_contacts(famille) -%}
+{% for c in famille.contacts %}<div>{{ c.nom }}{% if c.lien %} <span class="doux">({{ c.lien }})</span>{% endif %}{% if c.telephone %} · <a href="tel:{{ c.telephone|replace(' ', '') }}">{{ c.telephone }}</a>{% endif %}</div>{% else %}<span class="doux">—</span>{% endfor %}
+{%- endmacro %}

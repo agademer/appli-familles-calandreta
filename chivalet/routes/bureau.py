@@ -123,10 +123,13 @@ async def modifier_famille(fid: int, request: Request, ctx: Contexte = Depends(b
     if nom != fam.nom:
         changements.append(f"nom : {fam.nom} → {nom}")
         fam.nom = nom
-    cu = texte(f, "contact_urgence", 200)
-    if cu != fam.contact_urgence:
-        changements.append("contact d'urgence")
-        fam.contact_urgence = cu
+    try:
+        lignes = services.lire_contacts(liste(f, "contact_nom[]"), liste(f, "contact_lien[]"), liste(f, "contact_tel[]"))
+    except Refus as e:
+        ctx.db.rollback()
+        return rediriger(f"/bureau/familles/{fid}", str(e), "erreur")
+    if services.enregistrer_contacts(ctx.db, fam, lignes):
+        changements.append("contacts d'urgence")
     di = texte(f, "droit_image", 10) or None
     if di in (None, "autorise", "refuse") and di != fam.droit_image:
         changements.append("droit à l'image")

@@ -109,7 +109,7 @@ def reglages() -> Reglages:
         url_publique=v("CHIVALET_URL", "http://127.0.0.1:8000").rstrip("/"),
         cle_secrete=_cle_secrete(dossier, v("CHIVALET_CLE_SECRETE")),
         production=_bool(v("CHIVALET_PRODUCTION"), False),
-        nom_appli=v("CHIVALET_NOM", "Chivalet"),
+        nom_appli=v("CHIVALET_NOM", "Ma calandreta"),
         contact=v("CHIVALET_CONTACT", ""),
         smtp_hote=v("SMTP_HOTE"),
         smtp_port=int(v("SMTP_PORT", "587") or 587),

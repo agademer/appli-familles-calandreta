@@ -1,9 +1,16 @@
 {% extends "base.html" %}
-{% from "partials/statut.html" import pastille %}
+{% from "partials/statut.html" import pastille, legende %}
 {% block titre %}{{ d.titre }}{% endblock %}
 {% block contenu %}
 <p class="mb-2"><a href="/documents">← Documents</a></p>
 <h1 class="mb-1">{{ d.titre }}</h1>
+{% if suivi_possible %}
+<div class="alert alert-info alerte-perso petit d-flex flex-wrap gap-2 align-items-center">
+  <span class="flex-grow-1"><i class="bi bi-info-circle" aria-hidden="true"></i> Vous voyez cette page comme parent de votre famille. Pour suivre les dépôts de toutes les familles :</span>
+  <form method="post" action="/compte/espace"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="espace" value="{{ suivi_espace }}"><input type="hidden" name="retour" value="/documents/{{ d.id }}">
+    <button class="btn btn-sm btn-primary" type="submit">Voir le suivi (espace {{ suivi_espace }})</button></form>
+</div>
+{% endif %}
 <p class="doux">À rendre avant le <strong>{{ d.date_limite|date_long }}</strong> · demandé par {{ d.auteur_nom }}</p>
 {% if d.explication %}<div class="card mb-3"><div class="card-body texte-pub">{{ d.explication }}</div></div>{% endif %}
 {% if d.modele_fichier %}<p><a class="btn btn-outline-primary btn-sm" href="/documents/{{ d.id }}/modele"><i class="bi bi-download" aria-hidden="true"></i> Télécharger le document à remplir ({{ d.modele_nom }})</a></p>{% endif %}
@@ -17,17 +24,25 @@
   {% if lg.depot %}
   <div class="petit doux mb-2">Envoyé le {{ lg.depot.depose_le|date_heure_fr }} par {{ lg.depot.depose_par }}
     {% if lg.depot.traite_le %} · {{ "validé" if lg.statut == "valide" else "vu" }} par {{ lg.depot.traite_par }}{% endif %}</div>
-  <div class="mb-2">{% for f in lg.depot.fichiers %}<a class="btn btn-sm btn-outline-secondary me-1 mb-1" href="/documents/fichier/{{ f.id }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark{{ '-pdf' if f.type == 'application/pdf' else '-image' }}" aria-hidden="true"></i> {{ f.nom }}</a>{% endfor %}</div>
+  <div class="apercus mb-2">{% for f in lg.depot.fichiers %}
+    {% if f.type == 'application/pdf' %}
+    <a class="apercu apercu-pdf" href="/documents/fichier/{{ f.id }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span>{{ f.nom }}</span><small>Ouvrir le PDF</small></a>
+    {% else %}
+    <a class="apercu" href="/documents/fichier/{{ f.id }}" target="_blank" rel="noopener"><img src="/documents/fichier/{{ f.id }}" alt="Document envoyé : {{ f.nom }}" loading="lazy"><small>{{ f.nom }}</small></a>
+    {% endif %}{% endfor %}</div>
+  {% if lg.depot.commentaire %}<div class="commentaire-depot mb-2"><i class="bi bi-chat-left-text" aria-hidden="true"></i> <strong>Votre message :</strong> {{ lg.depot.commentaire }}</div>{% endif %}
   {% endif %}
   {% if lg.statut != "valide" %}
   <form method="post" action="/documents/{{ d.id }}/deposer" enctype="multipart/form-data" class="mt-2">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     {% if lg.enfant %}<input type="hidden" name="enfant" value="{{ lg.enfant.id }}">{% endif %}{% if lg.parent %}<input type="hidden" name="parent" value="{{ lg.parent.id }}">{% endif %}
     <label class="form-label petit" for="fichiers-{{ lg.cle }}">{{ "Remplacer par un autre envoi" if lg.depot else "Envoyer le document" }} (PDF ou photo, {{ FICHIERS_MAX }} fichiers au plus, par ex. recto et verso)</label>
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap gap-2 mb-2">
       <input class="form-control" type="file" id="fichiers-{{ lg.cle }}" name="fichiers" accept="application/pdf,image/jpeg,image/png,image/webp" multiple required>
-      <button class="btn btn-primary" type="submit">Envoyer</button>
     </div>
+    <label class="form-label petit" for="commentaire-{{ lg.cle }}">Un mot pour l'école ou le bureau <span class="doux">(facultatif{% if d.sante %} ; seuls l'enseignant et la direction le liront{% endif %})</span></label>
+    <textarea class="form-control mb-2" id="commentaire-{{ lg.cle }}" name="commentaire" rows="2" maxlength="500" placeholder="Par exemple : l'attestation arrive la semaine prochaine, voici le justificatif de l'an dernier…"></textarea>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-upload" aria-hidden="true"></i> Envoyer</button>
   </form>
   {% endif %}
 </div></div>

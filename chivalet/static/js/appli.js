@@ -12,6 +12,13 @@
     else { var z = document.createElement("textarea"); z.value = t; document.body.appendChild(z); z.select(); document.execCommand("copy"); z.remove(); fini(); }
   });
 
+  // Info-bulles : <span data-aide title="explication"> (au survol, au toucher et au clavier)
+  if (window.bootstrap && window.bootstrap.Tooltip) {
+    document.querySelectorAll("[data-aide]").forEach(function (el) {
+      new window.bootstrap.Tooltip(el, { trigger: "hover focus", placement: "top" });
+    });
+  }
+
   // Confirmation avant envoi : <form data-confirmer="Message">
   document.addEventListener("submit", function (ev) {
     var f = ev.target;
@@ -29,6 +36,22 @@
     var modele = document.getElementById(b.getAttribute("data-ajouter"));
     var dans = document.getElementById(b.getAttribute("data-dans"));
     if (modele && dans && dans.children.length < 10) dans.appendChild(modele.content.cloneNode(true));
+  });
+  // Contacts d'urgence : ajouter (6 au plus) ou retirer une ligne ; la dernière ligne est seulement vidée
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-ajouter-contact]");
+    if (!b) return;
+    var modele = document.getElementById(b.getAttribute("data-ajouter-contact"));
+    var dans = document.getElementById(b.getAttribute("data-dans"));
+    if (modele && dans && dans.children.length < 6) dans.appendChild(modele.content.cloneNode(true));
+  });
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-retirer-contact]");
+    if (!b) return;
+    var l = b.closest(".ligne-contact");
+    if (!l) return;
+    if (l.parentElement.children.length > 1) l.remove();
+    else l.querySelectorAll("input").forEach(function (i) { i.value = ""; });
   });
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-retirer-ligne]");

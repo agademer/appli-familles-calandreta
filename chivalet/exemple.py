@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 
 from .db import nouvelle_session
 from .mise_en_forme import depuis_texte
-from .models import Classe, EnseignantClasse, Enfant, Famille, Publication, Reponse, RoleUtilisateur, Utilisateur
+from .models import Classe, ContactUrgence, EnseignantClasse, Enfant, Famille, Publication, Reponse, RoleUtilisateur, Utilisateur
 from .securite import hacher_mot_de_passe
 
 MOT_DE_PASSE = "essai-chivalet"
@@ -39,7 +39,9 @@ def remplir() -> None:
             return u
 
         def famille(nom: str, enfants: list[tuple[str, str, str | None, date]]) -> Famille:
-            f = Famille(nom=nom, contact_urgence="Grand-mère : 06 11 11 11 11", droit_image="autorise")
+            f = Famille(nom=nom, droit_image="autorise")
+            f.contacts.append(ContactUrgence(nom="Mamie " + nom, lien="Grand-mère", telephone="06 11 11 11 11", ordre=0))
+            f.contacts.append(ContactUrgence(nom="Voisin de la famille " + nom, lien="Voisin", telephone="06 22 22 22 22", ordre=1))
             db.add(f)
             db.flush()
             for prenom, niveau, classe, naissance in enfants:

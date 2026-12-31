@@ -6,6 +6,8 @@ compréhensible quand l'action n'est pas permise.
 """
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -640,3 +642,47 @@ def changer_mot_de_passe(db: Session, u: Utilisateur, nouveau: str) -> None:
     for j in db.scalars(select(JetonMotDePasse).where(JetonMotDePasse.utilisateur_id == u.id, JetonMotDePasse.utilise_le.is_(None))):
         j.utilise_le = maintenant()
     journaliser(db, u, "mot de passe changé", u.email)
+
+
+# ---------------------------------------------------------------- contacts en cas d'urgence
+
+CONTACTS_MAX = 6
+
+
+def lire_contacts(noms: list[str], liens: list[str], tels: list[str]) -> list[tuple[str, str, str]]:
+    """Lignes du formulaire → [(nom, lien, téléphone)] sans les lignes vides. Lève Refus si une ligne est incomplète."""
+    sortie = []
+    for i in range(max(len(noms), len(liens), len(tels))):
+        nom = " ".join((noms[i] if i < len(noms) else "").split())[:120]
+        lien = " ".join((liens[i] if i < len(liens) else "").split())[:60]
+        tel = " ".join((tels[i] if i < len(tels) else "").split())[:30]
+        if not (nom or lien or tel):
+            continue
+        if not nom:
+            raise Refus("Indiquez le nom de chaque contact d'urgence.")
+        if not tel:
+            raise Refus(f"Indiquez le téléphone de {nom}.")
+        if not re.fullmatch(r"\+?[0-9][0-9 .()-]{5,28}", tel):
+            raise Refus(f"Le téléphone de {nom} est incorrect : seulement des chiffres, par exemple 06 12 34 56 78.")
+        sortie.append((nom, lien, tel))
+    if len(sortie) > CONTACTS_MAX:
+        raise Refus(f"{CONTACTS_MAX} contacts d'urgence au plus.")
+    return sortie
+
+
+def resume_contacts(contacts) -> str:
+    return " · ".join(f"{c.nom}{' (' + c.lien + ')' if c.lien else ''} : {c.telephone}" for c in contacts)
+
+
+def enregistrer_contacts(db, famille, lignes: list[tuple[str, str, str]]) -> bool:
+    """Remplace les contacts de la famille. Renvoie True si quelque chose a changé."""
+    avant = [(c.nom, c.lien, c.telephone) for c in famille.contacts]
+    if avant == lignes:
+        return False
+    from .models import ContactUrgence
+
+    famille.contacts.clear()
+    db.flush()
+    for i, (nom, lien, tel) in enumerate(lignes):
+        famille.contacts.append(ContactUrgence(nom=nom, lien=lien, telephone=tel, ordre=i))
+    return True

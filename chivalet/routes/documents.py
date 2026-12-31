@@ -121,8 +121,10 @@ def demande(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> Respon
         f = _famille_concernee(ctx, d)
         if not f:
             raise HTTPException(404, "Cette demande ne concerne pas votre famille.")
+        suivi_espace = next((e for e in ("bureau", "direction", "enseignant") if e in u.espaces), "")
         return page(request, ctx, "documents/parent_demande.html", d=d, lignes=doc.lignes(db, d, [f]),
-                    FICHIERS_MAX=fichiers.FICHIERS_PAR_DEPOT)
+                    FICHIERS_MAX=fichiers.FICHIERS_PAR_DEPOT, suivi_possible=bool(suivi_espace and doc.peut_suivre(u, d)),
+                    suivi_espace=suivi_espace)
     if not doc.peut_suivre(u, d):
         raise HTTPException(404, "Cette demande n'existe pas ou ne vous est pas ouverte.")
     toutes = doc.filtrer(u, d, doc.lignes(db, d))
@@ -154,7 +156,7 @@ async def deposer(did: int, request: Request, ctx: Contexte = Depends(_ctx)) -> 
     try:
         enfant_id = entier(f, "enfant") or None
         dep, crees, anciens = doc.deposer(db, u, d, famille, enfant_id, await fichiers_envoyes(f, "fichiers"),
-                                          entier(f, "parent") or None)
+                                          entier(f, "parent") or None, texte(f, "commentaire", 500))
         db.commit()
     except Refus as e:
         db.rollback()

@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import reglages
 from .db import nouvelle_session
 from .mail import TravailMails
-from .routes import bureau, compte, direction, documents, equipe, informations, parent, public
+from .routes import bureau, compte, direction, documents, equipe, informations, parent, public, reperes
 from .securite import nouveau_jeton
 from .web import COOKIE_CSRF, DOSSIER, Contexte, PasConnecte, gabarits, jeton_csrf, rediriger
 
@@ -65,6 +65,10 @@ def creer_app(travail_mails: bool = True) -> FastAPI:
         h["Cross-Origin-Opener-Policy"] = "same-origin"
         if r.cookies_securises:
             h["Strict-Transport-Security"] = "max-age=31536000"
+        if request.url.path.startswith("/documents/fichier/"):
+            # seuls les fichiers déposés peuvent être affichés dans une page de l'appli (aperçu du suivi), jamais ailleurs
+            h["X-Frame-Options"] = "SAMEORIGIN"
+            h["Content-Security-Policy"] = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
         if not request.url.path.startswith("/static/") and "cache-control" not in h:
             h["Cache-Control"] = "no-store"
         return reponse
@@ -84,7 +88,7 @@ def creer_app(travail_mails: bool = True) -> FastAPI:
         """Pour vérifier que l'appli répond (supervision de l'hébergeur)."""
         return {"etat": "ok"}
 
-    for module in (public, compte, parent, bureau, equipe, direction, informations, documents):
+    for module in (public, compte, parent, bureau, equipe, direction, informations, documents, reperes):
         app.include_router(module.routeur)
 
     def _page_erreur(request: Request, statut: int, texte: str) -> Response:

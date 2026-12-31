@@ -2,8 +2,14 @@
 {% block titre %}Erreur {{ statut }}{% endblock %}
 {% block contenu %}
 <div class="card mx-auto mt-4 page-connexion"><div class="card-body text-center p-4">
-  <h1>{{ {404: "Page introuvable", 403: "Accès refusé", 500: "Petit souci"}.get(statut, "Oups") }}</h1>
-  <p class="doux">{{ texte }}</p>
+  <h1>{{ {404: "Page introuvable", 403: "Accès refusé", 400: "Oups", 500: "Petit souci"}.get(statut, "Oups") }}</h1>
+  <p class="mb-2">{{ texte }}</p>
+  <p class="doux petit">
+    {% if statut == 403 %}Cette page est réservée à un autre rôle.{% if moi and moi.espaces|length > 1 %} Vous avez plusieurs espaces : changez d'espace avec le menu en haut de la page.{% else %} Si vous pensez qu'elle devrait vous être ouverte, écrivez au bureau.{% endif %}
+    {% elif statut == 404 %}Le lien est peut-être ancien ou mal recopié. Repartez de l'accueil.
+    {% elif statut == 400 %}Rechargez la page puis recommencez. Si le message revient, prévenez le bureau.
+    {% elif statut == 500 %}Rien n'est perdu. Réessayez dans un instant ; si cela continue, prévenez le bureau.{% endif %}
+  </p>
   <a class="btn btn-primary" href="/">Retour à l'accueil</a>
 </div></div>
 {% endblock %}

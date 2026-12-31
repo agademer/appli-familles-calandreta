@@ -1,3 +1,21 @@
+{% set AIDE_STATUTS = {
+  'attente': 'Pas encore envoyé',
+  'retard': 'La date limite est passée',
+  'recu': 'Envoyé, pas encore relu',
+  'valide': 'Vérifié et accepté',
+  'rendu': 'Reçu, sans vérification demandée',
+  'refaire': 'À renvoyer (voir le motif)'} %}
+{# Étiquette de statut : l'explication s'affiche au survol, au toucher ou au clavier (réglage « Mon compte » pour la légende fixe) #}
 {% macro pastille(statut) -%}
-<span class="pastille {{ {'attente': 'p-attente', 'retard': 'p-refaire', 'recu': 'p-recu', 'valide': 'p-valide', 'rendu': 'p-valide', 'refaire': 'p-refaire'}[statut] }}">{{ STATUTS[statut] }}</span>
+<span class="pastille {{ {'attente': 'p-attente', 'retard': 'p-retard', 'recu': 'p-recu', 'valide': 'p-valide', 'rendu': 'p-rendu', 'refaire': 'p-refaire'}[statut] }}" tabindex="0" data-aide title="{{ AIDE_STATUTS[statut] }}">{{ STATUTS[statut] }}</span>
+{%- endmacro %}
+{# Légende fixe : seulement pour les personnes qui l'ont demandée dans « Mon compte ». Utilisation : {{ legende(moi) }} #}
+{% macro legende(moi) -%}
+{% if moi and moi.legende_statuts %}
+<div class="legende" aria-label="Légende des statuts">
+  {% for code, classe in [('attente', 'p-attente'), ('retard', 'p-retard'), ('recu', 'p-recu'), ('valide', 'p-valide'), ('rendu', 'p-rendu'), ('refaire', 'p-refaire')] %}
+  <span><span class="pastille {{ classe }}">{{ STATUTS[code] }}</span> {{ AIDE_STATUTS[code]|lower }}</span>
+  {% endfor %}
+</div>
+{% endif %}
 {%- endmacro %}

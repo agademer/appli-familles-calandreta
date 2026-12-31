@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% from "partials/statut.html" import pastille %}
+{% from "partials/statut.html" import pastille, legende %}
 {% block titre %}Documents{% endblock %}
 {% block contenu %}
 <h1 class="mb-1">Documents</h1>
 <p class="doux petit">Année {{ annee }}. Les documents demandés à votre famille par l'école et l'association.</p>
+{{ legende(moi) }}
 {% for d in demandes %}
 <a class="tuile mb-2" href="/documents/{{ d.id }}"><div class="card"><div class="card-body py-3">
   <div class="d-flex flex-wrap gap-2 align-items-baseline">

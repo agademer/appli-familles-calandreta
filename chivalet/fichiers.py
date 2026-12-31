@@ -137,7 +137,7 @@ def enregistrer_depot(nom_envoye: str, contenu: bytes) -> Enregistre:
     return Enregistre(fichier, nom, type_, len(donnees))
 
 
-def enregistrer_modele(nom_envoye: str, contenu: bytes) -> Enregistre:
+def enregistrer_modele(nom_envoye: str, contenu: bytes, sous: str = "modeles") -> Enregistre:
     nom = _propre(nom_envoye)
     ext = ("." + nom.rsplit(".", 1)[-1].lower()) if "." in nom else ""
     if ext not in MODELES:
@@ -156,5 +156,5 @@ def enregistrer_modele(nom_envoye: str, contenu: bytes) -> Enregistre:
         ext = ".jpg"
         nom = nom.rsplit(".", 1)[0] + ".jpg"
     fichier = secrets.token_hex(16) + ext
-    (dossier("modeles") / fichier).write_bytes(contenu)
+    (dossier(sous) / fichier).write_bytes(contenu)
     return Enregistre(fichier, nom, MODELES[ext], len(contenu))

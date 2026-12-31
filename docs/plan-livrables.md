@@ -59,3 +59,9 @@ plutôt que repartir de zéro. **En attente de l'archive du code d'heures-asso**
   tableaux, bannières et mode « code HTML » dans l'éditeur des publications ; styles filtrés (liste de propriétés,
   pas d'url()) ; CSP : `style-src-attr 'unsafe-inline'`. Antoine : pas d'heures associatives dans l'appli cette année
   (son outil heures-asso s'en charge) ; au passage d'année, les CM2 deviennent anciens élèves. 70 tests.
+- 18 déc. 2026 : v1.3.0, améliorations d'usage demandées après un tour de l'appli : accueil des familles par enfant et par
+  priorité (informations très importantes en haut), espace « Se repérer » (guides d'accueil), réponse « Je ne participe
+  pas », contacts d'urgence multiples, mot facultatif au dépôt d'un document, document affiché directement dans le suivi,
+  statuts de documents en couleurs avec info-bulle (légende fixe au choix dans « Mon compte »), menu et tableau de bord du
+  bureau (« À traiter »), pages d'erreur explicites, nom « Ma calandreta » et logo d'heures_asso. Durcissements : retour
+  après action limité à l'appli, téléphones vérifiés, mot de santé caché au bureau. 90 tests.
